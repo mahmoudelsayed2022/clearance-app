@@ -19,9 +19,6 @@ $placeholders = [
     ['manager/approvals', 'manager.approvals.index', 'manager.decide', 'Manager Approvals', 'T10'],
     ['tasks', 'tasks.index', 'tasks.process', 'My Department Tasks', 'T12'],
     ['issues', 'issues.index', 'issues.review', 'Issue Review', 'T13'],
-    ['admin/users', 'admin.users.index', 'users.manage', 'Users', 'T03'],
-    ['admin/departments', 'admin.departments.index', 'departments.manage', 'Departments', 'T05'],
-    ['admin/workflow', 'admin.workflow.index', 'workflow.configure', 'Workflow Configuration', 'T06'],
     ['admin/audit', 'admin.audit.index', 'audit.view', 'Audit Log', 'T18'],
 ];
 

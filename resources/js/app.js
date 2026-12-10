@@ -34,5 +34,30 @@ document.querySelectorAll('select[data-searchable]').forEach((select) => {
         placeholder: select.dataset.placeholder || 'Search…',
         maxOptions: 200,
         searchField: ['text'],
+        plugins: select.multiple ? ['remove_button'] : [],
     });
 });
+
+// Drag-and-drop ordering (departments' items, workflow sequence).
+import Sortable from 'sortablejs';
+
+window.Sortable = Sortable;
+
+// Small toast for AJAX results: window.showToast('Saved.', 'success').
+window.showToast = (message, variant = 'success') => {
+    let container = document.getElementById('toastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        document.body.appendChild(container);
+    }
+    const toast = document.createElement('div');
+    toast.className = `toast align-items-center text-bg-${variant} border-0`;
+    toast.setAttribute('role', 'status');
+    toast.innerHTML = '<div class="d-flex"><div class="toast-body"></div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>';
+    toast.querySelector('.toast-body').textContent = message;
+    container.appendChild(toast);
+    new bootstrap.Toast(toast, { delay: 2500 }).show();
+    toast.addEventListener('hidden.bs.toast', () => toast.remove());
+};

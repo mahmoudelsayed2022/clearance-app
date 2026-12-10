@@ -9,6 +9,7 @@ use Illuminate\Database\Seeder;
 /**
  * Demo accounts, one per role (plus one per clearance department).
  * All use the password "password". Do not run this seeder in production.
+ * Safe to run again: existing accounts are left untouched.
  */
 class DemoUsersSeeder extends Seeder
 {
@@ -26,9 +27,12 @@ class DemoUsersSeeder extends Seeder
         ];
 
         foreach ($users as [$email, $name, $roles]) {
-            User::query()
-                ->firstOrCreate(['email' => $email], ['name' => $name, 'password' => 'password'])
-                ->syncRoles($roles);
+            $user = User::query()->firstOrCreate(['email' => $email], ['name' => $name, 'password' => 'password']);
+
+            // Only set roles on first creation, so re-running never undoes changes made in the Users screen.
+            if ($user->wasRecentlyCreated) {
+                $user->syncRoles($roles);
+            }
         }
     }
 }

@@ -7,7 +7,10 @@ use App\Enums\RequestStatus;
 use App\Http\Requests\SaveClearanceRequestRequest;
 use App\Models\ClearanceRequest;
 use App\Models\User;
+use App\Models\WorkflowConfiguration;
 use App\Services\ClearanceRequestService;
+use App\Services\Workflow\WorkflowConfigValidator;
+use App\Services\Workflow\WorkflowEngine;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,9 +79,27 @@ class ClearanceRequestController extends Controller
     {
         Gate::authorize('view', $request);
 
-        $request->load(['reportingManager:id,name,email', 'creator:id,name', 'updater:id,name']);
+        $request->load([
+            'reportingManager:id,name,email', 'creator:id,name', 'updater:id,name', 'submitter:id,name',
+            'tasks.assignees:id,name', 'tasks.items', 'tasks.completer:id,name',
+        ]);
 
-        return view('requests.show', ['clearanceRequest' => $request]);
+        // For drafts, tell HR up front if the workflow would block submitting.
+        $submitProblems = $request->isDraft()
+            ? app(WorkflowConfigValidator::class)->problems(WorkflowConfiguration::current())
+            : [];
+
+        return view('requests.show', ['clearanceRequest' => $request, 'submitProblems' => $submitProblems]);
+    }
+
+    public function submit(ClearanceRequest $request, WorkflowEngine $engine): RedirectResponse
+    {
+        Gate::authorize('submit', $request);
+
+        $engine->submit($request, request()->user());
+
+        return redirect()->route('requests.show', $request)
+            ->with('success', "{$request->request_number} submitted to {$request->reportingManager->name} for approval.");
     }
 
     public function edit(ClearanceRequest $request): View|RedirectResponse

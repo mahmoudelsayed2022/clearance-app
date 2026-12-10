@@ -36,4 +36,9 @@ class ClearanceRequestPolicy
     {
         return $user->can('requests.create') && $request->isDraft();
     }
+
+    public function submit(User $user, ClearanceRequest $request): bool
+    {
+        return $user->can('requests.submit') && $request->isDraft();
+    }
 }

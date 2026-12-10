@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ClearanceRequest extends Model
 {
@@ -61,6 +62,24 @@ class ClearanceRequest extends Model
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    /** @return HasMany<ClearanceWorkflowTask, $this> */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(ClearanceWorkflowTask::class)->orderBy('sequence');
+    }
+
+    /** @return BelongsTo<WorkflowConfiguration, $this> */
+    public function workflowConfiguration(): BelongsTo
+    {
+        return $this->belongsTo(WorkflowConfiguration::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
     }
 
     public function isDraft(): bool

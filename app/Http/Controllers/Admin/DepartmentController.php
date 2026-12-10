@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\SaveDepartmentRequest;
+use App\Models\Department;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+
+/**
+ * Departments taking part in clearance. Routes sit behind "departments.manage".
+ */
+class DepartmentController extends Controller
+{
+    public function index(): View
+    {
+        $departments = Department::query()
+            ->withCount([
+                'items',
+                'items as active_items_count' => fn ($q) => $q->where('is_active', true),
+            ])
+            ->orderByDesc('is_active')
+            ->orderBy('name')
+            ->get();
+
+        return view('admin.departments.index', ['departments' => $departments]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.departments.create', ['department' => new Department(['is_active' => true])]);
+    }
+
+    public function store(SaveDepartmentRequest $request): RedirectResponse
+    {
+        $department = Department::create($request->validated());
+
+        return redirect()->route('admin.departments.edit', $department)
+            ->with('success', "{$department->name} created. Add its clearance items below.");
+    }
+
+    public function edit(Department $department): View
+    {
+        $department->load('items');
+
+        return view('admin.departments.edit', ['department' => $department]);
+    }
+
+    public function update(SaveDepartmentRequest $request, Department $department): RedirectResponse
+    {
+        $department->update($request->validated());
+
+        return redirect()->route('admin.departments.edit', $department)->with('success', "{$department->name} saved.");
+    }
+
+    public function toggleActive(Department $department): RedirectResponse
+    {
+        $department->update(['is_active' => ! $department->is_active]);
+
+        return back()->with('success', $department->is_active
+            ? "{$department->name} activated."
+            : "{$department->name} deactivated. It will be skipped for new requests.");
+    }
+}

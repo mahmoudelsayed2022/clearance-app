@@ -11,13 +11,30 @@
     <a href="{{ route('requests.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
     @can('update', $clearanceRequest)
         <a href="{{ route('requests.edit', $clearanceRequest) }}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
-        <button type="button" class="btn btn-primary" disabled title="Submitting is added in T09">
-            <i class="bi bi-send me-1"></i> Submit to manager
-        </button>
+    @endcan
+    @can('submit', $clearanceRequest)
+        <form method="POST" action="{{ route('requests.submit', $clearanceRequest) }}" class="d-inline">
+            @csrf
+            <button type="submit" class="btn btn-primary" @disabled($submitProblems)
+                    data-confirm="Submit {{ $clearanceRequest->request_number }} to {{ $clearanceRequest->reportingManager?->name }}? The request can no longer be edited after this.">
+                <i class="bi bi-send me-1"></i> Submit to manager
+            </button>
+        </form>
     @endcan
 @endsection
 
 @section('content')
+    @if ($errors->has('submit') || ($submitProblems && auth()->user()->can('submit', $clearanceRequest)))
+        <div class="alert alert-danger">
+            <div class="fw-semibold mb-1"><i class="bi bi-x-circle me-1"></i> This request cannot be submitted yet:</div>
+            <ul class="mb-0">
+                @foreach ($errors->has('submit') ? $errors->get('submit') : $submitProblems as $problem)
+                    <li>{{ $problem }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     @if ($clearanceRequest->isDraft())
         <div class="alert alert-secondary d-flex gap-2 align-items-start">
             <i class="bi bi-info-circle mt-1"></i>
@@ -52,12 +69,7 @@
                 </div>
             @endif
 
-            <div class="card">
-                <div class="card-header bg-white fw-semibold"><i class="bi bi-diagram-3 me-2"></i>Workflow</div>
-                <div class="card-body text-body-secondary">
-                    The manager approval and department clearance timeline will appear here after the request is submitted.
-                </div>
-            </div>
+            @include('requests._workflow', ['clearanceRequest' => $clearanceRequest])
         </div>
 
         <div class="col-lg-4">
@@ -73,6 +85,10 @@
                         <dd><x-status-badge :status="$clearanceRequest->status" /></dd>
                         <dt class="text-body-secondary fw-normal small">Created by</dt>
                         <dd>{{ $clearanceRequest->creator?->name }} <span class="text-body-secondary small">· {{ $clearanceRequest->created_at->format('d M Y H:i') }}</span></dd>
+                        @if ($clearanceRequest->submitted_at)
+                            <dt class="text-body-secondary fw-normal small">Submitted by</dt>
+                            <dd>{{ $clearanceRequest->submitter?->name }} <span class="text-body-secondary small">· {{ $clearanceRequest->submitted_at->format('d M Y H:i') }}</span></dd>
+                        @endif
                         @if ($clearanceRequest->updater)
                             <dt class="text-body-secondary fw-normal small">Last edited by</dt>
                             <dd class="mb-0">{{ $clearanceRequest->updater->name }} <span class="text-body-secondary small">· {{ $clearanceRequest->updated_at->format('d M Y H:i') }}</span></dd>

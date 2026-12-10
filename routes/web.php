@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\DepartmentController;
+use App\Http\Controllers\Admin\DepartmentItemController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\WorkflowConfigurationController;
 use App\Http\Controllers\ClearanceRequestController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
@@ -20,6 +24,32 @@ Route::middleware('auth')->group(function () {
     Route::resource('requests', ClearanceRequestController::class)
         ->only(['index', 'create', 'store', 'show', 'edit', 'update'])
         ->parameters(['requests' => 'request']);
+    Route::post('requests/{request}/submit', [ClearanceRequestController::class, 'submit'])->name('requests.submit');
+
+    // Administration
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::middleware('permission:users.manage')->group(function () {
+            Route::resource('users', UserController::class)->except(['show', 'destroy']);
+            Route::patch('users/{user}/toggle-active', [UserController::class, 'toggleActive'])->name('users.toggle-active');
+        });
+
+        Route::middleware('permission:departments.manage')->group(function () {
+            Route::resource('departments', DepartmentController::class)->except(['show', 'destroy']);
+            Route::patch('departments/{department}/toggle-active', [DepartmentController::class, 'toggleActive'])->name('departments.toggle-active');
+        });
+
+        Route::middleware('permission:items.manage')->prefix('departments/{department}/items')->name('departments.items.')->group(function () {
+            Route::post('/', [DepartmentItemController::class, 'store'])->name('store');
+            Route::put('{item}', [DepartmentItemController::class, 'update'])->name('update');
+            Route::patch('{item}/toggle-active', [DepartmentItemController::class, 'toggleActive'])->name('toggle-active');
+            Route::post('reorder', [DepartmentItemController::class, 'reorder'])->name('reorder');
+        });
+
+        Route::middleware('permission:workflow.configure')->group(function () {
+            Route::get('workflow', [WorkflowConfigurationController::class, 'edit'])->name('workflow.index');
+            Route::put('workflow', [WorkflowConfigurationController::class, 'update'])->name('workflow.update');
+        });
+    });
 
     require __DIR__.'/placeholders.php';
 });
