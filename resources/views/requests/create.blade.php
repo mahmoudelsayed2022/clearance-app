@@ -2,7 +2,7 @@
 
 @section('title', 'New Clearance Request')
 @section('header', 'New Clearance Request')
-@section('subheader', 'Saved as a draft. You can review it before submitting it to the reporting manager.')
+@section('subheader', 'Fill in the three sections below, then save the request as a draft.')
 
 @section('content')
     <form method="POST" action="{{ route('requests.store') }}" novalidate>

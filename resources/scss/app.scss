@@ -104,3 +104,85 @@ $sidebar-bg: #14304d;
     max-width: 420px;
     width: 100%;
 }
+
+// ---------------------------------------------------------------------------
+// Stacked form sections (request form)
+// ---------------------------------------------------------------------------
+.form-section-header {
+    background: #fff;
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: 1rem 1.25rem;
+}
+
+.form-section-step {
+    flex: 0 0 auto;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: rgba($primary, .1);
+    color: $primary;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.form-section .card-body {
+    padding: 1.25rem;
+}
+
+// Clearance reason as selectable tiles
+.reason-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .4rem;
+    padding: 1rem .75rem;
+    border: 1px solid $card-border-color;
+    background: #fff;
+    color: $body-color;
+    border-radius: $border-radius;
+
+    i { font-size: 1.5rem; color: $secondary; }
+
+    &:hover { border-color: rgba($primary, .5); background: rgba($primary, .03); }
+
+    &.is-invalid { border-color: $form-feedback-invalid-color; }
+}
+
+.btn-check:checked + .reason-option {
+    border-color: $primary;
+    background: rgba($primary, .12);
+    color: $primary;
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px $primary;
+
+    i { color: $primary; }
+}
+
+.btn-check:focus-visible + .reason-option {
+    box-shadow: 0 0 0 .25rem rgba($primary, .25);
+}
+
+// Sticky action bar at the bottom of long forms
+.form-actions {
+    background: #fff;
+    border: 1px solid $card-border-color;
+    border-radius: $border-radius;
+    padding: .85rem 1.25rem;
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, .04);
+
+    // Sticky on desktop; on small screens it would cover the form.
+    @include media-breakpoint-up(lg) {
+        position: sticky;
+        bottom: 1rem;
+        z-index: 5;
+    }
+
+    @include media-breakpoint-down(sm) {
+        .btn { flex: 1 1 0; }
+        > .d-flex { width: 100%; }
+    }
+}

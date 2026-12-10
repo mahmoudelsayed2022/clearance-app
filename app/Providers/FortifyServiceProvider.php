@@ -39,7 +39,8 @@ class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
 
-            if (! $user->is_active) {
+            // "=== false" so a database that has not been migrated yet (no column) still lets users in.
+            if ($user->is_active === false) {
                 throw ValidationException::withMessages([
                     Fortify::username() => 'This account has been deactivated. Contact the system administrator.',
                 ]);

@@ -167,13 +167,13 @@ class ClearanceRequestDraftTest extends TestCase
 
     public function test_index_lists_and_filters_requests(): void
     {
-        ClearanceRequest::factory()->create(['employee_name' => 'Sara Ali', 'employee_code' => 'EMP-7']);
+        ClearanceRequest::factory()->create(['employee_name' => 'Sara Ali', 'employee_code' => 'ZX-777']);
         ClearanceRequest::factory()->create(['employee_name' => 'Omar Khaled', 'status' => RequestStatus::Completed]);
 
         $this->actingAs($this->hr)->get('/requests')
             ->assertOk()->assertSee('Sara Ali')->assertSee('Omar Khaled');
 
-        $this->actingAs($this->hr)->get('/requests?q=EMP-7')
+        $this->actingAs($this->hr)->get('/requests?q=ZX-777')
             ->assertSee('Sara Ali')->assertDontSee('Omar Khaled');
 
         $this->actingAs($this->hr)->get('/requests?status=completed')
