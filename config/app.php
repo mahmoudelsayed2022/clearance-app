@@ -42,6 +42,12 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
+    | Local demo only: run new migrations and seeders automatically on the
+    | next request (see App\Http\Middleware\AutoMigrateLocally).
+    */
+    'auto_migrate' => (bool) env('AUTO_MIGRATE', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------

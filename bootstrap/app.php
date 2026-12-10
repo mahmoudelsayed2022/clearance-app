@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AutoMigrateLocally;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // AutoMigrateLocally must run before anything touches the database (local demo only).
+        $middleware->prepend(AutoMigrateLocally::class);
+
         $middleware->web(append: [
             EnsureUserIsActive::class,
         ]);
