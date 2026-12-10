@@ -9,7 +9,11 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/dashboard');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)
+        ->middleware('permission:dashboard.view')
+        ->name('dashboard');
 
     Route::get('/profile/password', [ProfileController::class, 'editPassword'])->name('profile.password');
+
+    require __DIR__.'/placeholders.php';
 });

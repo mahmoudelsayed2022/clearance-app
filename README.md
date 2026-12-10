@@ -12,7 +12,8 @@ Architecture and the full task plan live in the project doc
 | Task | Status |
 | --- | --- |
 | T01 Project setup (Laravel 13, auth, Bootstrap 5 layout) | Done |
-| T02 Roles and permissions | Next |
+| T02 Roles and permissions | Done |
+| T03 User management | Next |
 
 ## Requirements
 
@@ -37,12 +38,25 @@ npm run build        # or: npm run dev  (while developing)
 php artisan serve
 ```
 
-Open http://localhost:8000 and sign in with:
+Open http://localhost:8000 and sign in with one of the demo accounts
+(all use the password `password`; they are not created in production):
 
-- Email: `admin@example.com`
-- Password: `password`
+| Email | Role |
+| --- | --- |
+| admin@example.com | System Administrator |
+| hr@example.com | HR User |
+| manager@example.com | Reporting Manager |
+| it@example.com | Department User |
+| finance@example.com | Department User |
+| hr.dept@example.com | Department User |
+| hr.lead@example.com | HR User + Department User |
 
-Change this password right away from the user menu (top right) → Change password.
+Roles and permissions are defined in `app/Support/Access.php` and created by
+`RolesAndPermissionsSeeder`. Code checks permissions, never role names.
+After changing that file, run `php artisan db:seed --class=RolesAndPermissionsSeeder`.
+
+Screens not built yet open a "coming in Txx" page (`routes/placeholders.php`),
+so each role can already see its own menu.
 
 ## Running the tests
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Support\Access;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -32,7 +33,8 @@ class AuthenticationTest extends TestCase
 
     public function test_user_can_log_in_and_see_the_dashboard(): void
     {
-        $user = User::factory()->create(['password' => 'secret-pass-123']);
+        $user = $this->userWithRoles(Access::ROLE_HR);
+        $user->update(['password' => 'secret-pass-123']);
 
         $this->post('/login', ['email' => $user->email, 'password' => 'secret-pass-123'])
             ->assertRedirect('/dashboard');
@@ -88,12 +90,8 @@ class AuthenticationTest extends TestCase
         $this->assertTrue(password_verify('new-pass-12345', $user->fresh()->password));
     }
 
-    public function test_sidebar_shows_only_routes_that_exist(): void
+    public function test_user_without_a_role_cannot_open_the_dashboard(): void
     {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)->get('/dashboard')
-            ->assertSee('Dashboard')
-            ->assertDontSee('Workflow Configuration');
+        $this->actingAs(User::factory()->create())->get('/dashboard')->assertForbidden();
     }
 }

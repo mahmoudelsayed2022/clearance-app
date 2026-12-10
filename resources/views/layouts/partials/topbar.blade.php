@@ -19,6 +19,11 @@
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                 <li><h6 class="dropdown-header">{{ auth()->user()->email }}</h6></li>
+                <li class="px-3 pb-2 d-flex flex-wrap gap-1">
+                    @foreach (auth()->user()->getRoleNames() as $role)
+                        <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">{{ $role }}</span>
+                    @endforeach
+                </li>
                 <li><a class="dropdown-item" href="{{ route('profile.password') }}"><i class="bi bi-key me-2"></i>Change password</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li>
