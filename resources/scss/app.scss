@@ -1,9 +1,16 @@
 // Brand settings: override Bootstrap variables before importing it.
 $primary: #1f5f99;
-$body-bg: #f4f6f9;
+$body-bg: #eef2f7;
+$body-color: #1e2a38;
+$card-bg: #fff;
+$card-border-color: #d9e1ea;
+$card-cap-bg: #fff;
+$input-bg: #fff;
+$input-border-color: #c9d3df;
+$input-disabled-bg: #f3f6f9;
+$input-group-addon-bg: #f3f6f9;
 $font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 $border-radius: .5rem;
-$card-border-color: #e3e7ed;
 
 @import "bootstrap/scss/bootstrap";
 @import "bootstrap-icons/font/bootstrap-icons.css";
@@ -108,29 +115,55 @@ $sidebar-bg: #14304d;
 // ---------------------------------------------------------------------------
 // Stacked form sections (request form)
 // ---------------------------------------------------------------------------
+.form-section {
+    border: 1px solid $card-border-color;
+    border-left: 4px solid $primary;
+    border-radius: .75rem;
+    box-shadow: 0 1px 3px rgba(20, 48, 77, .06);
+    overflow: hidden;
+
+    .card-body {
+        padding: 1.5rem;
+    }
+}
+
 .form-section-header {
-    background: #fff;
     display: flex;
     align-items: center;
     gap: .85rem;
-    padding: 1rem 1.25rem;
+    padding: 1rem 1.5rem;
+    background: linear-gradient(90deg, rgba($primary, .08), rgba($primary, .02));
+    border-bottom: 1px solid $card-border-color;
+
+    .fw-semibold {
+        color: darken($primary, 12%);
+    }
 }
 
 .form-section-step {
     flex: 0 0 auto;
-    width: 2rem;
-    height: 2rem;
+    width: 2.1rem;
+    height: 2.1rem;
     border-radius: 50%;
-    background: rgba($primary, .1);
-    color: $primary;
+    background: $primary;
+    color: #fff;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 0 0 4px rgba($primary, .15);
 }
 
-.form-section .card-body {
-    padding: 1.25rem;
+.form-section .form-label {
+    font-weight: 500;
+    font-size: .9rem;
+    color: #3b4a5c;
+}
+
+.form-section .form-control,
+.form-section .form-select,
+.form-section .ts-control {
+    min-height: 42px;
 }
 
 // Clearance reason as selectable tiles
@@ -140,7 +173,7 @@ $sidebar-bg: #14304d;
     align-items: center;
     gap: .4rem;
     padding: 1rem .75rem;
-    border: 1px solid $card-border-color;
+    border: 1px solid $input-border-color;
     background: #fff;
     color: $body-color;
     border-radius: $border-radius;
@@ -170,7 +203,7 @@ $sidebar-bg: #14304d;
 .form-actions {
     background: #fff;
     border: 1px solid $card-border-color;
-    border-radius: $border-radius;
+    border-radius: .75rem;
     padding: .85rem 1.25rem;
     box-shadow: 0 -4px 12px rgba(0, 0, 0, .04);
 
