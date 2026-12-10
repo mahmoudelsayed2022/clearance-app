@@ -116,8 +116,8 @@ $sidebar-bg: #14304d;
 // Stacked form sections (request form)
 // ---------------------------------------------------------------------------
 .form-section {
-    border: 1px solid $card-border-color;
-    border-left: 4px solid $primary;
+    // One even border around the whole section.
+    border: 1.5px solid rgba($primary, .45);
     border-radius: .75rem;
     box-shadow: 0 1px 3px rgba(20, 48, 77, .06);
     overflow: hidden;
@@ -133,7 +133,7 @@ $sidebar-bg: #14304d;
     gap: .85rem;
     padding: 1rem 1.5rem;
     background: linear-gradient(90deg, rgba($primary, .08), rgba($primary, .02));
-    border-bottom: 1px solid $card-border-color;
+    border-bottom: 1px solid rgba($primary, .25);
 
     .fw-semibold {
         color: darken($primary, 12%);
