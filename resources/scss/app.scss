@@ -1,0 +1,102 @@
+// Brand settings: override Bootstrap variables before importing it.
+$primary: #1f5f99;
+$body-bg: #f4f6f9;
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+$border-radius: .5rem;
+$card-border-color: #e3e7ed;
+
+@import "bootstrap/scss/bootstrap";
+@import "bootstrap-icons/font/bootstrap-icons.css";
+
+// ---------------------------------------------------------------------------
+// App shell
+// ---------------------------------------------------------------------------
+$sidebar-width: 260px;
+$sidebar-bg: #14304d;
+
+.app-shell {
+    min-height: 100vh;
+}
+
+.app-sidebar {
+    width: $sidebar-width;
+    // Bootstrap's .offcanvas-lg sets a transparent background with !important
+    // at lg and up, so the sidebar colour has to win explicitly.
+    background-color: $sidebar-bg !important;
+    color: rgba(#fff, .85);
+    --bs-offcanvas-width: #{$sidebar-width};
+    --bs-offcanvas-bg: #{$sidebar-bg};
+
+    .brand {
+        height: 64px;
+        color: #fff;
+        font-weight: 600;
+        border-bottom: 1px solid rgba(#fff, .08);
+    }
+
+    .nav-heading {
+        font-size: .7rem;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: rgba(#fff, .45);
+        padding: 1.25rem 1.25rem .5rem;
+    }
+
+    .nav-link {
+        color: rgba(#fff, .78);
+        padding: .55rem 1.25rem;
+        border-left: 3px solid transparent;
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+
+        &:hover { color: #fff; background: rgba(#fff, .05); }
+
+        &.active {
+            color: #fff;
+            background: rgba(#fff, .08);
+            border-left-color: lighten($primary, 25%);
+        }
+    }
+}
+
+// Desktop: fixed sidebar. Mobile: Bootstrap offcanvas.
+@include media-breakpoint-up(lg) {
+    .app-sidebar.offcanvas-lg {
+        position: fixed;
+        inset: 0 auto 0 0;
+        visibility: visible !important;
+        transform: none !important;
+    }
+
+    .app-main {
+        margin-left: $sidebar-width;
+    }
+}
+
+.app-topbar {
+    height: 64px;
+    background: #fff;
+    border-bottom: 1px solid $card-border-color;
+}
+
+.page-header h1 {
+    font-size: 1.4rem;
+    font-weight: 600;
+}
+
+.stat-card .stat-value {
+    font-size: 1.75rem;
+    font-weight: 600;
+}
+
+// Guest (login) pages
+.auth-wrapper {
+    min-height: 100vh;
+    background: linear-gradient(160deg, $sidebar-bg 0%, $primary 100%);
+}
+
+.auth-card {
+    max-width: 420px;
+    width: 100%;
+}
