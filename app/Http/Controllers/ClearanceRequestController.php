@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\ClearanceReason;
+use App\Enums\RequestStatus;
+use App\Http\Requests\SaveClearanceRequestRequest;
+use App\Models\ClearanceRequest;
+use App\Models\User;
+use App\Services\ClearanceRequestService;
+use App\Support\Access;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class ClearanceRequestController extends Controller
+{
+    public function __construct(private readonly ClearanceRequestService $service) {}
+
+    public function index(Request $request): View
+    {
+        Gate::authorize('viewAny', ClearanceRequest::class);
+
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::enum(RequestStatus::class)],
+            'reason' => ['nullable', Rule::enum(ClearanceReason::class)],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+
+        $requests = ClearanceRequest::query()
+            ->with(['reportingManager:id,name'])
+            ->search($filters['q'] ?? null)
+            ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
+            ->when($filters['reason'] ?? null, fn ($q, $v) => $q->where('clearance_reason', $v))
+            ->when($filters['from'] ?? null, fn ($q, $v) => $q->whereDate('request_date', '>=', $v))
+            ->when($filters['to'] ?? null, fn ($q, $v) => $q->whereDate('request_date', '<=', $v))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('requests.index', [
+            'requests' => $requests,
+            'filters' => $filters,
+            'statuses' => RequestStatus::cases(),
+            'reasons' => ClearanceReason::cases(),
+        ]);
+    }
+
+    public function create(): View
+    {
+        Gate::authorize('create', ClearanceRequest::class);
+
+        return view('requests.create', [
+            'clearanceRequest' => new ClearanceRequest(['request_date' => now()]),
+            ...$this->formOptions(),
+        ]);
+    }
+
+    public function store(SaveClearanceRequestRequest $request): RedirectResponse
+    {
+        Gate::authorize('create', ClearanceRequest::class);
+
+        $clearanceRequest = $this->service->createDraft($request->validated(), $request->user());
+
+        return redirect()
+            ->route('requests.show', $clearanceRequest)
+            ->with('success', "Draft {$clearanceRequest->request_number} saved.");
+    }
+
+    public function show(ClearanceRequest $request): View
+    {
+        Gate::authorize('view', $request);
+
+        $request->load(['reportingManager:id,name,email', 'creator:id,name', 'updater:id,name']);
+
+        return view('requests.show', ['clearanceRequest' => $request]);
+    }
+
+    public function edit(ClearanceRequest $request): View|RedirectResponse
+    {
+        Gate::authorize('view', $request);
+
+        if (! $request->isDraft()) {
+            return redirect()->route('requests.show', $request)
+                ->with('warning', 'Only draft requests can be edited.');
+        }
+
+        Gate::authorize('update', $request);
+
+        return view('requests.edit', [
+            'clearanceRequest' => $request,
+            ...$this->formOptions(),
+        ]);
+    }
+
+    public function update(SaveClearanceRequestRequest $httpRequest, ClearanceRequest $request): RedirectResponse
+    {
+        Gate::authorize('update', $request);
+
+        $this->service->updateDraft($request, $httpRequest->validated(), $httpRequest->user());
+
+        return redirect()
+            ->route('requests.show', $request)
+            ->with('success', "Draft {$request->request_number} updated.");
+    }
+
+    /**
+     * @return array{managers: Collection<int, User>, reasons: array<int, ClearanceReason>}
+     */
+    private function formOptions(): array
+    {
+        return [
+            'managers' => User::query()
+                ->active()
+                ->role(Access::ROLE_MANAGER)
+                ->orderBy('name')
+                ->get(['id', 'name', 'email', 'job_title']),
+            'reasons' => ClearanceReason::cases(),
+        ];
+    }
+}

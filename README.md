@@ -13,7 +13,8 @@ Architecture and the full task plan live in the project doc
 | --- | --- |
 | T01 Project setup (Laravel 13, auth, Bootstrap 5 layout) | Done |
 | T02 Roles and permissions | Done |
-| T03 User management | Next |
+| T03 User management | In progress (deactivated users are blocked from signing in) |
+| T08 HR request form (drafts, numbering, list, details) | Done |
 
 ## Requirements
 

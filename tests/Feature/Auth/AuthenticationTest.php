@@ -94,4 +94,27 @@ class AuthenticationTest extends TestCase
     {
         $this->actingAs(User::factory()->create())->get('/dashboard')->assertForbidden();
     }
+
+    public function test_deactivated_user_cannot_log_in(): void
+    {
+        $user = $this->userWithRoles(Access::ROLE_HR);
+        $user->update(['password' => 'secret-pass-123', 'is_active' => false]);
+
+        $this->from('/login')
+            ->post('/login', ['email' => $user->email, 'password' => 'secret-pass-123'])
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_user_deactivated_mid_session_is_signed_out(): void
+    {
+        $user = $this->userWithRoles(Access::ROLE_HR);
+        $this->actingAs($user)->get('/dashboard')->assertOk();
+
+        $user->update(['is_active' => false]);
+
+        $this->actingAs($user)->get('/dashboard')->assertRedirect('/login');
+        $this->assertGuest();
+    }
 }

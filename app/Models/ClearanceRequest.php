@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ClearanceReason;
+use App\Enums\RequestStatus;
+use Database\Factories\ClearanceRequestFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ClearanceRequest extends Model
+{
+    /** @use HasFactory<ClearanceRequestFactory> */
+    use HasFactory;
+
+    /**
+     * Only the fields HR edits on the form. Status, numbers and workflow
+     * fields are set by services, never mass-assigned from input.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'request_date',
+        'employee_code',
+        'employee_name',
+        'employee_department',
+        'clearance_reason',
+        'hr_notes',
+        'reporting_manager_id',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'request_date' => 'date',
+            'clearance_reason' => ClearanceReason::class,
+            'status' => RequestStatus::class,
+            'manager_handover' => 'boolean',
+            'manager_decided_at' => 'datetime',
+            'submitted_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+        ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function reportingManager(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reporting_manager_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->status === RequestStatus::Draft;
+    }
+
+    /**
+     * Search on request number, employee code and employee name.
+     *
+     * @param  Builder<ClearanceRequest>  $query
+     */
+    public function scopeSearch(Builder $query, ?string $term): void
+    {
+        $term = trim((string) $term);
+
+        if ($term === '') {
+            return;
+        }
+
+        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
+
+        $query->where(function (Builder $q) use ($like) {
+            $q->where('request_number', 'like', $like)
+                ->orWhere('employee_code', 'like', $like)
+                ->orWhere('employee_name', 'like', $like);
+        });
+    }
+}

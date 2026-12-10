@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Enums;
+
+enum ClearanceReason: string
+{
+    case Resignation = 'resignation';
+    case Termination = 'termination';
+    case Retirement = 'retirement';
+    case InternalTransfer = 'internal_transfer';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Resignation => 'Resignation',
+            self::Termination => 'Termination',
+            self::Retirement => 'Retirement',
+            self::InternalTransfer => 'Internal Transfer',
+        };
+    }
+}

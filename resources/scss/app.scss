@@ -7,6 +7,10 @@ $card-border-color: #e3e7ed;
 
 @import "bootstrap/scss/bootstrap";
 @import "bootstrap-icons/font/bootstrap-icons.css";
+@import "tom-select/dist/css/tom-select.bootstrap5.css";
+
+// Tom Select inherits Bootstrap validation styling from the original select.
+.is-invalid + .ts-wrapper .ts-control { border-color: var(--bs-form-invalid-border-color); }
 
 // ---------------------------------------------------------------------------
 // App shell

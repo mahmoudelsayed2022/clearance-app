@@ -24,3 +24,15 @@ document.addEventListener('click', (event) => {
         event.stopImmediatePropagation();
     }
 });
+
+// Searchable dropdowns: any <select data-searchable>.
+import TomSelect from 'tom-select';
+
+document.querySelectorAll('select[data-searchable]').forEach((select) => {
+    // The empty <option value=""> becomes the placeholder, not a choice.
+    new TomSelect(select, {
+        placeholder: select.dataset.placeholder || 'Search…',
+        maxOptions: 200,
+        searchField: ['text'],
+    });
+});

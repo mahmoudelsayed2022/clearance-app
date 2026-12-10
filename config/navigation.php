@@ -24,7 +24,7 @@ return [
     [
         'heading' => 'Clearance',
         'items' => [
-            ['label' => 'Clearance Requests', 'icon' => 'file-earmark-text', 'route' => 'requests.index', 'active' => 'requests.*', 'permission' => 'requests.view_all'],
+            ['label' => 'Clearance Requests', 'icon' => 'file-earmark-text', 'route' => 'requests.index', 'active' => ['requests.index', 'requests.show', 'requests.edit'], 'permission' => 'requests.view_all'],
             ['label' => 'New Request', 'icon' => 'plus-circle', 'route' => 'requests.create', 'active' => 'requests.create', 'permission' => 'requests.create'],
             ['label' => 'Manager Approvals', 'icon' => 'person-check', 'route' => 'manager.approvals.index', 'active' => 'manager.approvals.*', 'permission' => 'manager.decide'],
             ['label' => 'My Department Tasks', 'icon' => 'list-check', 'route' => 'tasks.index', 'active' => 'tasks.*', 'permission' => 'tasks.process'],
