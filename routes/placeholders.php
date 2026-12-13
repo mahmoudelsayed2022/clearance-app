@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\Route;
 
 $placeholders = [
     // [uri, route name, permission, title, task]
-    ['admin/audit', 'admin.audit.index', 'audit.view', 'Audit Log', 'T18'],
 ];
 
 foreach ($placeholders as [$uri, $name, $permission, $title, $task]) {

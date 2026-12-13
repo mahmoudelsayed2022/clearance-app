@@ -7,6 +7,7 @@ use App\Enums\RequestStatus;
 use App\Enums\TaskStatus;
 use App\Http\Requests\ManagerDecisionRequest;
 use App\Http\Requests\SaveClearanceRequestRequest;
+use App\Models\AuditLog;
 use App\Models\ClearanceRequest;
 use App\Models\Department;
 use App\Models\WorkflowConfiguration;
@@ -91,7 +92,11 @@ class ClearanceRequestController extends Controller
             ? app(WorkflowConfigValidator::class)->problems(WorkflowConfiguration::current())
             : [];
 
-        return view('requests.show', ['clearanceRequest' => $request, 'submitProblems' => $submitProblems]);
+        $auditEntries = request()->user()->can('audit.view')
+            ? AuditLog::query()->where('clearance_request_id', $request->id)->latest('id')->get()
+            : collect();
+
+        return view('requests.show', ['clearanceRequest' => $request, 'submitProblems' => $submitProblems, 'auditEntries' => $auditEntries]);
     }
 
     public function submit(ClearanceRequest $request, WorkflowEngine $engine): RedirectResponse

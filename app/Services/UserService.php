@@ -16,6 +16,8 @@ use Illuminate\Validation\ValidationException;
  */
 class UserService
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -33,6 +35,9 @@ class UserService
 
             $user->syncRoles($data['roles'] ?? []);
 
+            $this->audit->log('user.created', "Created user {$user->name} ({$user->email})", $user,
+                new: $user->only(['name', 'email', 'employee_no', 'job_title', 'is_active']) + ['roles' => $data['roles'] ?? []]);
+
             return $user;
         });
     }
@@ -47,6 +52,7 @@ class UserService
             $active = (bool) ($data['is_active'] ?? true);
 
             $this->guardAgainstLockout($user, $actor, $roles, $active);
+            $oldRoles = $user->getRoleNames()->sort()->values()->all();
 
             $user->fill([
                 'name' => $data['name'],
@@ -60,8 +66,22 @@ class UserService
                 $user->password = $data['password'];
             }
 
+            $passwordChanged = ! empty($data['password']);
             $user->save();
             $user->syncRoles($roles);
+
+            [$old, $new] = $this->audit->diff($user);
+            $newRoles = collect($roles)->sort()->values()->all();
+            if ($oldRoles !== $newRoles) {
+                $old['roles'] = $oldRoles;
+                $new['roles'] = $newRoles;
+            }
+            if ($passwordChanged) {
+                $new['password'] = 'changed';
+            }
+            if ($new !== []) {
+                $this->audit->log('user.updated', "Updated user {$user->name}", $user, $old, $new);
+            }
 
             return $user;
         });
@@ -72,6 +92,9 @@ class UserService
         DB::transaction(function () use ($user, $active, $actor) {
             $this->guardAgainstLockout($user, $actor, $user->getRoleNames()->all(), $active);
             $user->forceFill(['is_active' => $active])->save();
+
+            $this->audit->log($active ? 'user.activated' : 'user.deactivated', ($active ? 'Activated' : 'Deactivated')." user {$user->name}", $user,
+                ['is_active' => ! $active], ['is_active' => $active]);
         });
     }
 

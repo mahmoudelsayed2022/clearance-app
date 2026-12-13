@@ -5,6 +5,7 @@ namespace App\Services\Workflow;
 use App\Enums\ApprovalMode;
 use App\Models\User;
 use App\Models\WorkflowConfiguration;
+use App\Services\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -17,7 +18,10 @@ use Illuminate\Validation\ValidationException;
  */
 class WorkflowConfigurationService
 {
-    public function __construct(private readonly WorkflowConfigValidator $validator) {}
+    public function __construct(
+        private readonly WorkflowConfigValidator $validator,
+        private readonly AuditLogger $audit,
+    ) {}
 
     /**
      * @param  array<int, array{department_id: int, participates: bool, approval_mode: string, users: array<int, int>}>  $steps  in the order chosen by the admin
@@ -60,6 +64,12 @@ class WorkflowConfigurationService
             }
 
             $previous->each->update(['status' => WorkflowConfiguration::STATUS_ARCHIVED]);
+
+            $describe = fn (WorkflowConfiguration $c) => $c->departments()->with('department:id,name', 'users:id,name')->get()
+                ->map(fn ($d) => ($d->is_active ? '' : '(off) ').$d->department->name.' — '.$d->approval_mode->label().': '.$d->users->pluck('name')->join(', '))->all();
+            $this->audit->log('workflow.saved', "Saved workflow version {$config->version}".($notes ? ": {$notes}" : ''), $config,
+                $previous->isNotEmpty() ? ['version' => $previous->first()->version, 'steps' => $describe($previous->first())] : [],
+                ['version' => $config->version, 'steps' => $describe($config)]);
 
             return $config;
         });

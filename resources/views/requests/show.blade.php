@@ -96,6 +96,19 @@
 
             @include('requests._workflow', ['clearanceRequest' => $clearanceRequest])
             @include('requests._department_results', ['clearanceRequest' => $clearanceRequest])
+
+            @if ($auditEntries->isNotEmpty())
+                <section class="card form-section mt-4">
+                    <div class="card-header form-section-header">
+                        <span class="form-section-step"><i class="bi bi-journal-text"></i></span>
+                        <div>
+                            <div class="fw-semibold">Audit log</div>
+                            <div class="small text-body-secondary">Everything that happened to this request, newest first</div>
+                        </div>
+                    </div>
+                    @include('admin.audit._entries', ['logs' => $auditEntries, 'showRequest' => false, 'existingRequestIds' => [$clearanceRequest->id]])
+                </section>
+            @endif
         </div>
 
         <div class="col-lg-4">

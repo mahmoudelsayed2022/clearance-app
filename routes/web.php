@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\DepartmentItemController;
 use App\Http\Controllers\Admin\UserController;
@@ -72,6 +73,8 @@ Route::middleware('auth')->group(function () {
             Route::patch('{item}/toggle-active', [DepartmentItemController::class, 'toggleActive'])->name('toggle-active');
             Route::post('reorder', [DepartmentItemController::class, 'reorder'])->name('reorder');
         });
+
+        Route::get('audit', [AuditLogController::class, 'index'])->middleware('permission:audit.view')->name('audit.index');
 
         Route::middleware('permission:workflow.configure')->group(function () {
             Route::get('workflow', [WorkflowConfigurationController::class, 'edit'])->name('workflow.index');

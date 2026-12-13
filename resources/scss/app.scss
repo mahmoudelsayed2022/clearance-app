@@ -407,3 +407,7 @@ $sidebar-bg: #14304d;
 }
 
 .item-row.has-issue { background: rgba($danger, .04); }
+
+// Audit log details row
+.audit-details > td { background: #f6f8fb; padding: .75rem 1rem; }
+.audit-table .badge { white-space: normal; text-align: left; }

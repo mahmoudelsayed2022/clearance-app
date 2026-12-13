@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveDepartmentRequest;
 use App\Models\Department;
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -16,6 +17,8 @@ use Illuminate\View\View;
  */
 class DepartmentController extends Controller
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
     public function index(): View
     {
         $departments = Department::query()
@@ -42,6 +45,8 @@ class DepartmentController extends Controller
     public function store(SaveDepartmentRequest $request): RedirectResponse
     {
         $department = Department::create($request->validated());
+        $this->audit->log('department.created', "Created department {$department->name}", $department,
+            new: $department->only(['code', 'name', 'manager_id', 'is_active']), department: $department);
 
         return redirect()->route('admin.departments.edit', $department)
             ->with('success', "{$department->name} created. Add its clearance items below.");
@@ -57,6 +62,10 @@ class DepartmentController extends Controller
     public function update(SaveDepartmentRequest $request, Department $department): RedirectResponse
     {
         $department->update($request->validated());
+        [$old, $new] = $this->audit->diff($department);
+        if ($new !== []) {
+            $this->audit->log('department.updated', "Updated department {$department->name}", $department, $old, $new, department: $department);
+        }
 
         return redirect()->route('admin.departments.edit', $department)->with('success', "{$department->name} saved.");
     }
@@ -64,6 +73,9 @@ class DepartmentController extends Controller
     public function toggleActive(Department $department): RedirectResponse
     {
         $department->update(['is_active' => ! $department->is_active]);
+        $this->audit->log($department->is_active ? 'department.activated' : 'department.deactivated',
+            ($department->is_active ? 'Activated' : 'Deactivated')." department {$department->name}", $department,
+            ['is_active' => ! $department->is_active], ['is_active' => $department->is_active], department: $department);
 
         return back()->with('success', $department->is_active
             ? "{$department->name} activated."

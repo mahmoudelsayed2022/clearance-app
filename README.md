@@ -23,7 +23,9 @@ Architecture and the full task plan live in the project doc
 | T12 Department clearance screen (Cleared / N/A / Issue Found per item) | Done |
 | T13 HR issue review (resolve or return) | Done |
 | T14 Automatic completion | Done |
-| T15 Notifications, T16 Dashboard statistics, T18 Audit log | Next |
+| T18 Audit log (read-only, survives deletions) | Done |
+| Admin delete of one or all requests | Done |
+| T15 Notifications, T16 Dashboard statistics | Next |
 
 ## Requirements
 

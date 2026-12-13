@@ -15,6 +15,7 @@ use App\Models\ClearanceRequestItem;
 use App\Models\ClearanceWorkflowTask;
 use App\Models\User;
 use App\Models\WorkflowConfiguration;
+use App\Services\AuditLogger;
 use App\Support\Access;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,10 @@ use Illuminate\Validation\ValidationException;
  */
 class WorkflowEngine
 {
-    public function __construct(private readonly WorkflowConfigValidator $validator) {}
+    public function __construct(
+        private readonly WorkflowConfigValidator $validator,
+        private readonly AuditLogger $audit,
+    ) {}
 
     /**
      * HR submits a draft: the active workflow is copied onto the request
@@ -77,6 +81,12 @@ class WorkflowEngine
                 'updated_by' => $hrUser->id,
             ])->save();
 
+            $steps = $locked->tasks()->orderBy('sequence')->pluck('department_name')->all();
+            $this->audit->log('request.submitted', "Submitted {$locked->request_number} to {$manager->name} for approval", $locked,
+                ['status' => RequestStatus::Draft->value],
+                ['status' => RequestStatus::PendingManagerApproval->value, 'reporting_manager' => $manager->name, 'workflow_version' => $config->version, 'departments' => $steps],
+                request: $locked);
+
             return $locked;
         });
     }
@@ -100,6 +110,11 @@ class WorkflowEngine
                 'manager_decided_by' => $manager->id,
                 'manager_decided_at' => now(),
             ])->save();
+
+            $this->audit->log('manager.approved', "Manager approved {$locked->request_number}", $locked,
+                ['status' => RequestStatus::PendingManagerApproval->value],
+                ['status' => RequestStatus::InDepartmentClearance->value, 'handover' => $handover ? 'Yes' : 'No', 'comment' => $comment],
+                request: $locked);
 
             $this->activateNext($locked);
 
@@ -125,6 +140,11 @@ class WorkflowEngine
                 'manager_decided_by' => $manager->id,
                 'manager_decided_at' => now(),
             ])->save();
+
+            $this->audit->log('manager.rejected', "Manager rejected {$locked->request_number}", $locked,
+                ['status' => RequestStatus::PendingManagerApproval->value],
+                ['status' => RequestStatus::RejectedByManager->value, 'handover' => $handover === null ? null : ($handover ? 'Yes' : 'No'), 'comment' => $comment],
+                request: $locked);
 
             return $locked;
         });
@@ -187,6 +207,13 @@ class WorkflowEngine
 
             $hasIssue = $items->contains(fn ($item) => $answers[$item->id]['status'] === ItemStatus::IssueFound->value);
 
+            $this->audit->log('task.submitted', "{$task->department_name} submitted clearance for {$request->request_number}".($task->cycle > 1 ? " (resubmission {$task->cycle})" : ''), $task,
+                new: [
+                    'items' => $items->mapWithKeys(fn ($item) => [$item->name => ItemStatus::from($answers[$item->id]['status'])->label().(filled($answers[$item->id]['note'] ?? null) ? ' — '.$answers[$item->id]['note'] : '')])->all(),
+                    'comment' => $comment,
+                ],
+                request: $request, departmentId: $task->department_id, departmentName: $task->department_name);
+
             if ($hasIssue) {
                 // Pause the workflow until HR resolves or returns it.
                 $task->status = TaskStatus::PendingHrReview;
@@ -195,7 +222,7 @@ class WorkflowEngine
                 $this->assertCanMove($request, RequestStatus::PendingHrReview);
                 $request->forceFill(['status' => RequestStatus::PendingHrReview])->save();
 
-                ClearanceIssueReview::create([
+                $review = ClearanceIssueReview::create([
                     'clearance_request_id' => $request->id,
                     'clearance_workflow_task_id' => $task->id,
                     'cycle' => $task->cycle,
@@ -203,6 +230,13 @@ class WorkflowEngine
                     'raised_by' => $user->id,
                     'raised_at' => now(),
                 ]);
+
+                $issues = $items->filter(fn ($item) => $answers[$item->id]['status'] === ItemStatus::IssueFound->value)
+                    ->mapWithKeys(fn ($item) => [$item->name => $answers[$item->id]['note']])->all();
+                $this->audit->log('issue.raised', "{$task->department_name} reported an issue on {$request->request_number}; sent to HR review", $review,
+                    ['status' => RequestStatus::InDepartmentClearance->value],
+                    ['status' => RequestStatus::PendingHrReview->value, 'issues' => $issues],
+                    request: $request, departmentId: $task->department_id, departmentName: $task->department_name);
 
                 return $task;
             }
@@ -213,6 +247,8 @@ class WorkflowEngine
 
                 if ($waiting) {
                     $task->save(); // answers saved; other assignees still have to sign off
+                    $this->audit->log('task.signed_off', "{$user->name} signed off {$task->department_name} on {$request->request_number}; waiting for the other assigned users", $task,
+                        request: $request, departmentId: $task->department_id, departmentName: $task->department_name);
 
                     return $task;
                 }
@@ -240,6 +276,10 @@ class WorkflowEngine
                 'decided_by' => $hr->id,
                 'decided_at' => now(),
             ])->save();
+
+            $this->audit->log('issue.resolved', "HR resolved the {$task->department_name} issue on {$request->request_number}", $review,
+                ['status' => IssueReviewStatus::Open->value], ['status' => IssueReviewStatus::Resolved->value, 'comment' => $comment],
+                request: $request, departmentId: $task->department_id, departmentName: $task->department_name);
 
             $this->approveTask($task, $task->submitter ?? $hr);
 
@@ -272,6 +312,11 @@ class WorkflowEngine
                 'status' => TaskStatus::ReturnedToDepartment,
                 'cycle' => $task->cycle + 1,
             ])->save();
+
+            $this->audit->log('issue.returned', "HR returned {$request->request_number} to {$task->department_name} for correction", $review,
+                ['status' => IssueReviewStatus::Open->value, 'task_status' => TaskStatus::PendingHrReview->value],
+                ['status' => IssueReviewStatus::Returned->value, 'task_status' => TaskStatus::ReturnedToDepartment->value, 'reason' => $reason],
+                request: $request, departmentId: $task->department_id, departmentName: $task->department_name);
             $task->assignees()->newPivotStatement()->where('clearance_workflow_task_id', $task->id)->update(['approved_at' => null]);
 
             $this->assertCanMove($request, RequestStatus::InDepartmentClearance);
@@ -299,11 +344,16 @@ class WorkflowEngine
 
     private function approveTask(ClearanceWorkflowTask $task, User $completedBy): void
     {
+        $previous = $task->status;
         $task->forceFill([
             'status' => TaskStatus::Approved,
             'completed_by' => $completedBy->id,
             'completed_at' => now(),
         ])->save();
+
+        $this->audit->log('task.approved', "{$task->department_name} clearance approved on {$task->request->request_number} (signed by {$completedBy->name})", $task,
+            ['status' => $previous->value], ['status' => TaskStatus::Approved->value, 'completed_by' => $completedBy->name],
+            request: $task->request, departmentId: $task->department_id, departmentName: $task->department_name);
     }
 
     /**
@@ -350,6 +400,10 @@ class WorkflowEngine
             $next->forceFill(['status' => TaskStatus::InProgress, 'activated_at' => now()])->save();
             $request->forceFill(['current_task_id' => $next->id])->save();
 
+            $this->audit->log('task.activated', "{$request->request_number} moved to {$next->department_name} (step {$next->sequence})", $next,
+                ['status' => TaskStatus::Pending->value], ['status' => TaskStatus::InProgress->value],
+                request: $request, departmentId: $next->department_id, departmentName: $next->department_name);
+
             return;
         }
 
@@ -372,12 +426,17 @@ class WorkflowEngine
             throw new InvalidTransitionException("{$request->request_number} cannot be completed yet.");
         }
 
+        $before = $request->status;
         $this->assertCanMove($request, RequestStatus::Completed);
         $request->forceFill([
             'status' => RequestStatus::Completed,
             'completed_at' => now(),
             'current_task_id' => null,
         ])->save();
+
+        $this->audit->log('request.completed', "{$request->request_number} completed automatically: every department cleared it", $request,
+            ['status' => $before->value], ['status' => RequestStatus::Completed->value],
+            request: $request, system: true);
     }
 
     private function assertIsTheirDecision(ClearanceRequest $request, User $manager): void
