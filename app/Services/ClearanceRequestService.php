@@ -57,6 +57,31 @@ class ClearanceRequestService
     }
 
     /**
+     * Permanently delete one request with its tasks, items, answers and issue reviews
+     * (removed by the database's cascading foreign keys).
+     */
+    public function delete(ClearanceRequest $request): void
+    {
+        DB::transaction(fn () => ClearanceRequest::query()->whereKey($request->getKey())->delete());
+    }
+
+    /**
+     * Permanently delete every request and restart numbering at 00001.
+     *
+     * @return int number of requests deleted
+     */
+    public function deleteAll(): int
+    {
+        return DB::transaction(function () {
+            $count = ClearanceRequest::query()->count();
+            ClearanceRequest::query()->delete();
+            DB::table('request_number_sequences')->delete();
+
+            return $count;
+        });
+    }
+
+    /**
      * The reporting manager always comes from the employee's department,
      * and the department name is copied so the request keeps it if the
      * department is renamed later.

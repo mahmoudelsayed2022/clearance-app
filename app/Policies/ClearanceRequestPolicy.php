@@ -72,4 +72,17 @@ class ClearanceRequestPolicy
     {
         return $user->can('requests.view_all');
     }
+
+    /**
+     * Permanent deletion: administrators only.
+     */
+    public function delete(User $user, ClearanceRequest $request): bool
+    {
+        return $user->can('requests.delete');
+    }
+
+    public function deleteAll(User $user): bool
+    {
+        return $user->can('requests.delete');
+    }
 }

@@ -13,6 +13,16 @@
     @elsecan('manager.decide')
         <a href="{{ route('manager.approvals.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to approvals</a>
     @endcan
+    @can('delete', $clearanceRequest)
+        <form method="POST" action="{{ route('requests.destroy', $clearanceRequest) }}" class="d-inline">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn btn-outline-danger"
+                    data-confirm="Delete {{ $clearanceRequest->request_number }} ({{ $clearanceRequest->employee_name }}) permanently, with all department answers? This cannot be undone.">
+                <i class="bi bi-trash3 me-1"></i> Delete
+            </button>
+        </form>
+    @endcan
     @can('print', $clearanceRequest)
         <a href="{{ route('requests.print', $clearanceRequest) }}" target="_blank" rel="noopener" class="btn btn-outline-dark"><i class="bi bi-printer me-1"></i> Print report</a>
     @endcan

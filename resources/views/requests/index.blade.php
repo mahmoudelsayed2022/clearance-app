@@ -5,6 +5,13 @@
 @section('subheader', 'All employee clearance requests')
 
 @section('actions')
+    @can('deleteAll', App\Models\ClearanceRequest::class)
+        @if ($requests->total() > 0 || array_filter($filters))
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteAllModal">
+                <i class="bi bi-trash3 me-1"></i> Delete all requests
+            </button>
+        @endif
+    @endcan
     @can('create', App\Models\ClearanceRequest::class)
         <a href="{{ route('requests.create') }}" class="btn btn-primary">
             <i class="bi bi-plus-lg me-1"></i> New Request
@@ -96,6 +103,16 @@
                                 @can('update', $item)
                                     <a href="{{ route('requests.edit', $item) }}" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
                                 @endcan
+                                @can('delete', $item)
+                                    <form method="POST" action="{{ route('requests.destroy', $item) }}" class="d-inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"
+                                                data-confirm="Delete {{ $item->request_number }} ({{ $item->employee_name }}) permanently? This cannot be undone.">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </form>
+                                @endcan
                             </td>
                         </tr>
                     @empty
@@ -120,4 +137,43 @@
             </div>
         @endif
     </div>
+
+    @can('deleteAll', App\Models\ClearanceRequest::class)
+        <div class="modal fade" id="deleteAllModal" tabindex="-1" aria-labelledby="deleteAllTitle" aria-hidden="true">
+            <div class="modal-dialog">
+                <form method="POST" action="{{ route('requests.destroy-all') }}" class="modal-content" novalidate>
+                    @csrf
+                    @method('DELETE')
+                    <div class="modal-header bg-danger-subtle">
+                        <h2 class="modal-title fs-5 text-danger-emphasis" id="deleteAllTitle"><i class="bi bi-exclamation-octagon me-1"></i> Delete all requests</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-2">This permanently deletes <strong>every clearance request</strong> ({{ $requests->total() }} shown with the current filters, all others included), with their department answers and issue reviews. Numbering starts again from 00001.</p>
+                        <p class="mb-3">Users, departments, items and the workflow are <strong>not</strong> affected. This cannot be undone.</p>
+                        <label for="confirmation" class="form-label">Type <strong>DELETE</strong> to confirm</label>
+                        <input id="confirmation" name="confirmation" autocomplete="off" class="form-control @error('confirmation') is-invalid @enderror" placeholder="DELETE">
+                        @error('confirmation')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger" id="deleteAllSubmit" disabled><i class="bi bi-trash3 me-1"></i> Delete everything</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endcan
 @endsection
+
+@push('scripts')
+<script type="module">
+    const input = document.getElementById('confirmation');
+    if (input) {
+        const button = document.getElementById('deleteAllSubmit');
+        input.addEventListener('input', () => { button.disabled = input.value.trim() !== 'DELETE'; });
+        @if ($errors->has('confirmation'))
+            window.bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteAllModal')).show();
+        @endif
+    }
+</script>
+@endpush

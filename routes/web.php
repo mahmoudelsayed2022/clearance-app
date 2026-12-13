@@ -24,8 +24,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile/password', [ProfileController::class, 'editPassword'])->name('profile.password');
 
     // Clearance requests (T08). Access is decided per action by ClearanceRequestPolicy.
+    // Must come before the resource so "delete-all" is not read as a request id.
+    Route::delete('requests/delete-all', [ClearanceRequestController::class, 'destroyAll'])->name('requests.destroy-all');
     Route::resource('requests', ClearanceRequestController::class)
-        ->only(['index', 'create', 'store', 'show', 'edit', 'update'])
+        ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
         ->parameters(['requests' => 'request']);
     Route::post('requests/{request}/submit', [ClearanceRequestController::class, 'submit'])->name('requests.submit');
     Route::get('requests/{request}/print', [ClearanceRequestController::class, 'print'])->name('requests.print');

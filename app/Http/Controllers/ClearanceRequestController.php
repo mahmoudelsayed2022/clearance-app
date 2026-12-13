@@ -134,6 +134,31 @@ class ClearanceRequestController extends Controller
             ->with('success', "Draft {$request->request_number} updated.");
     }
 
+    public function destroy(ClearanceRequest $request): RedirectResponse
+    {
+        Gate::authorize('delete', $request);
+
+        $number = $request->request_number;
+        $this->service->delete($request);
+
+        return redirect()->route('requests.index')->with('success', "Request {$number} was deleted permanently.");
+    }
+
+    public function destroyAll(Request $httpRequest): RedirectResponse
+    {
+        Gate::authorize('deleteAll', ClearanceRequest::class);
+
+        $httpRequest->validate(
+            ['confirmation' => ['required', 'in:DELETE']],
+            ['confirmation.in' => 'Type DELETE in capital letters to confirm.', 'confirmation.required' => 'Type DELETE to confirm.'],
+        );
+
+        $count = $this->service->deleteAll();
+
+        return redirect()->route('requests.index')
+            ->with('success', "{$count} request".($count === 1 ? ' was' : 's were').' deleted permanently. Numbering starts again from 00001.');
+    }
+
     /**
      * Printable clearance report in the layout of the paper clearance form.
      */

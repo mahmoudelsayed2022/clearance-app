@@ -37,6 +37,7 @@ final class Access
             'requests.create' => 'Create clearance requests',
             'requests.submit' => 'Submit clearance requests',
             'requests.cancel' => 'Cancel clearance requests',
+            'requests.delete' => 'Delete clearance requests permanently',
             'issues.review' => 'Resolve or return department issues',
             'requests.view_assigned' => 'View requests assigned to me',
             'manager.decide' => 'Approve or reject as reporting manager',
@@ -58,6 +59,7 @@ final class Access
                 'users.manage', 'roles.manage', 'departments.manage', 'items.manage',
                 'workflow.configure', 'audit.view', 'requests.view_all', 'dashboard.view',
                 'requests.create', 'requests.submit', 'requests.cancel', 'issues.review',
+                'requests.delete',
             ],
             self::ROLE_HR => [
                 'requests.view_all', 'requests.create', 'requests.submit', 'requests.cancel',
