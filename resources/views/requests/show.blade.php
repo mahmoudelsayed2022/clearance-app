@@ -8,7 +8,11 @@
 @section('subheader', $clearanceRequest->employee_name . ' · ' . $clearanceRequest->clearance_reason->label())
 
 @section('actions')
-    <a href="{{ route('requests.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    @can('viewAny', App\Models\ClearanceRequest::class)
+        <a href="{{ route('requests.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    @elsecan('manager.decide')
+        <a href="{{ route('manager.approvals.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to approvals</a>
+    @endcan
     @can('update', $clearanceRequest)
         <a href="{{ route('requests.edit', $clearanceRequest) }}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
     @endcan
@@ -44,6 +48,14 @@
 
     <div class="row g-4">
         <div class="col-lg-8">
+            @can('decide', $clearanceRequest)
+                @include('requests._manager_decision_form')
+            @endcan
+
+            @if ($clearanceRequest->manager_decided_at)
+                @include('requests._manager_decision_summary')
+            @endif
+
             <div class="card mb-4">
                 <div class="card-header bg-white fw-semibold"><i class="bi bi-person-vcard me-2"></i>Employee information</div>
                 <div class="card-body">

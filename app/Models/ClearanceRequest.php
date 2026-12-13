@@ -82,6 +82,12 @@ class ClearanceRequest extends Model
     }
 
     /** @return BelongsTo<User, $this> */
+    public function managerDecider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'manager_decided_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
     public function submitter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'submitted_by');
@@ -90,6 +96,32 @@ class ClearanceRequest extends Model
     public function isDraft(): bool
     {
         return $this->status === RequestStatus::Draft;
+    }
+
+    /**
+     * Requests a manager may see: submitted requests that were sent to them,
+     * or that belong to an employee of a department they manage.
+     *
+     * @param  Builder<ClearanceRequest>  $query
+     */
+    public function scopeVisibleToManager(Builder $query, User $manager): void
+    {
+        $query->where('status', '!=', RequestStatus::Draft->value)
+            ->where(function (Builder $q) use ($manager) {
+                $q->where('reporting_manager_id', $manager->id)
+                    ->orWhereHas('employeeDepartment', fn (Builder $d) => $d->where('manager_id', $manager->id));
+            });
+    }
+
+    /**
+     * Requests waiting for this manager's decision.
+     *
+     * @param  Builder<ClearanceRequest>  $query
+     */
+    public function scopeAwaitingManager(Builder $query, User $manager): void
+    {
+        $query->where('status', RequestStatus::PendingManagerApproval->value)
+            ->where('reporting_manager_id', $manager->id);
     }
 
     /**

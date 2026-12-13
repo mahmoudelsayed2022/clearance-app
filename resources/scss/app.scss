@@ -344,3 +344,43 @@ $sidebar-bg: #14304d;
     &.is-set { border-style: solid; border-color: rgba($primary, .45); background: rgba($primary, .05); > i { color: $primary; } }
     &.is-missing { border-style: solid; border-color: rgba($danger, .5); background: rgba($danger, .05); > i { color: $danger; } }
 }
+
+// Tabs on the manager approvals page
+.approval-tabs .nav-link {
+    border: 1.5px solid rgba($primary, .35);
+    background: #fff;
+    color: darken($primary, 8%);
+    margin-right: .5rem;
+    font-weight: 500;
+
+    &.active { background: $primary; border-color: $primary; color: #fff; }
+}
+
+// The manager's decision panel stands out from the read-only sections
+.decision-card {
+    border-color: rgba($success, .55);
+    box-shadow: 0 0 0 4px rgba($success, .08);
+
+    .form-section-header { background: linear-gradient(90deg, rgba($success, .1), rgba($success, .02)); }
+    .form-section-step { background: $success; box-shadow: 0 0 0 4px rgba($success, .15); }
+    .form-section-header .fw-semibold { color: darken($success, 10%); }
+}
+
+.awaiting-card {
+    border: 1.5px solid rgba($primary, .35);
+    color: $body-color;
+
+    .awaiting-icon {
+        width: 3rem; height: 3rem; border-radius: .75rem;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 1.4rem; background: rgba($primary, .1); color: $primary;
+    }
+
+    &.has-items {
+        border-color: rgba($warning, .8);
+        background: rgba($warning, .08);
+        .awaiting-icon { background: $warning; color: #000; }
+    }
+
+    &:hover { box-shadow: 0 2px 8px rgba(20, 48, 77, .1); }
+}

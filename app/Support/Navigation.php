@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\ClearanceRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +41,7 @@ class Navigation
                 $items[] = $item + [
                     'url' => route($item['route']),
                     'is_active' => request()->routeIs($item['active']),
+                    'count' => isset($item['badge']) ? $this->count($item['badge'], $user) : 0,
                 ];
             }
 
@@ -49,5 +51,16 @@ class Navigation
         }
 
         return $sections;
+    }
+
+    /**
+     * Small counters shown next to menu items.
+     */
+    private function count(string $key, User $user): int
+    {
+        return match ($key) {
+            'manager_pending' => ClearanceRequest::query()->awaitingManager($user)->count(),
+            default => 0,
+        };
     }
 }

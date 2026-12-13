@@ -48,6 +48,7 @@
                     <div class="small text-body-secondary">
                         {{ $clearanceRequest->reportingManager?->name }}
                         @if ($managerState === 'current') · <span class="text-warning-emphasis fw-semibold">Waiting for approval</span>@endif
+                        @if ($clearanceRequest->manager_decided_at) · {{ $clearanceRequest->manager_decision === 'approved' ? 'Approved' : 'Rejected' }} {{ $clearanceRequest->manager_decided_at->format('d M Y H:i') }}@endif
                     </div>
                 </div>
             </li>

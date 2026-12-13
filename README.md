@@ -18,7 +18,8 @@ Architecture and the full task plan live in the project doc
 | T06 Workflow configuration (versions, order, assigned users) | Done |
 | T07/T09 Submit to manager with workflow snapshot | Done |
 | T08 HR request form (drafts, numbering, list, details) | Done |
-| T10 Manager approval | Next |
+| T10 Manager approvals queue and approve/reject | Done |
+| T12 Department clearance screen | Next |
 
 ## Requirements
 

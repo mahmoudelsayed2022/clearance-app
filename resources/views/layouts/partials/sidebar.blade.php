@@ -18,6 +18,9 @@
                         <a href="{{ $item['url'] }}" @class(['nav-link', 'active' => $item['is_active']]) @if ($item['is_active']) aria-current="page" @endif>
                             <i class="bi bi-{{ $item['icon'] }}"></i>
                             <span>{{ $item['label'] }}</span>
+                            @if ($item['count'] > 0)
+                                <span class="badge rounded-pill bg-warning text-dark ms-auto">{{ $item['count'] }}</span>
+                            @endif
                         </a>
                     </li>
                 @endforeach

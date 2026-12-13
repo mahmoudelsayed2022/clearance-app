@@ -74,6 +74,86 @@ class WorkflowEngine
     }
 
     /**
+     * The reporting manager approves: the request moves into department
+     * clearance and the first department in its sequence becomes active.
+     */
+    public function managerApprove(ClearanceRequest $request, User $manager, bool $handover, ?string $comment): ClearanceRequest
+    {
+        return DB::transaction(function () use ($request, $manager, $handover, $comment) {
+            $locked = $this->lock($request);
+            $this->assertIsTheirDecision($locked, $manager);
+            $this->assertCanMove($locked, RequestStatus::InDepartmentClearance);
+
+            $locked->forceFill([
+                'status' => RequestStatus::InDepartmentClearance,
+                'manager_decision' => 'approved',
+                'manager_handover' => $handover,
+                'manager_comment' => $comment,
+                'manager_decided_by' => $manager->id,
+                'manager_decided_at' => now(),
+            ])->save();
+
+            $this->activateNext($locked);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * The reporting manager rejects: the request ends here.
+     */
+    public function managerReject(ClearanceRequest $request, User $manager, ?bool $handover, string $comment): ClearanceRequest
+    {
+        return DB::transaction(function () use ($request, $manager, $handover, $comment) {
+            $locked = $this->lock($request);
+            $this->assertIsTheirDecision($locked, $manager);
+            $this->assertCanMove($locked, RequestStatus::RejectedByManager);
+
+            $locked->forceFill([
+                'status' => RequestStatus::RejectedByManager,
+                'manager_decision' => 'rejected',
+                'manager_handover' => $handover,
+                'manager_comment' => $comment,
+                'manager_decided_by' => $manager->id,
+                'manager_decided_at' => now(),
+            ])->save();
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Activate the lowest-sequence task still pending. Refuses to run while
+     * another task of the request is active, so departments never overlap.
+     * When nothing is left, completion takes over (T14).
+     */
+    private function activateNext(ClearanceRequest $request): void
+    {
+        $tasks = $request->tasks()->lockForUpdate()->get();
+
+        $busy = $tasks->first(fn ($t) => in_array($t->status, [TaskStatus::InProgress, TaskStatus::PendingHrReview, TaskStatus::ReturnedToDepartment], true));
+        if ($busy) {
+            throw new InvalidTransitionException("{$busy->department_name} is still working on {$request->request_number}.");
+        }
+
+        $next = $tasks->where('status', TaskStatus::Pending)->sortBy('sequence')->first();
+
+        if (! $next) {
+            return; // Automatic completion is added in T14.
+        }
+
+        $next->forceFill(['status' => TaskStatus::InProgress, 'activated_at' => now()])->save();
+        $request->forceFill(['current_task_id' => $next->id])->save();
+    }
+
+    private function assertIsTheirDecision(ClearanceRequest $request, User $manager): void
+    {
+        if ($request->reporting_manager_id !== $manager->id) {
+            throw new InvalidTransitionException("{$request->request_number} is waiting for another manager.");
+        }
+    }
+
+    /**
      * Copy departments, assigned users and items into the request.
      * Steps are renumbered 1..n so skipped departments leave no gaps.
      */

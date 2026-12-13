@@ -10,6 +10,17 @@ document.addEventListener('submit', (event) => {
         return;
     }
 
+    // A disabled button's name/value is not sent, so carry the clicked one over in a hidden field
+    // (e.g. decision=approve) before disabling the buttons.
+    const submitter = event.submitter;
+    if (submitter && submitter.name) {
+        const carry = document.createElement('input');
+        carry.type = 'hidden';
+        carry.name = submitter.name;
+        carry.value = submitter.value;
+        form.appendChild(carry);
+    }
+
     form.querySelectorAll('button[type="submit"]').forEach((button) => {
         button.disabled = true;
     });

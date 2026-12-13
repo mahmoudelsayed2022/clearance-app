@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WorkflowConfigurationController;
 use App\Http\Controllers\ClearanceRequestController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ManagerApprovalController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,12 @@ Route::middleware('auth')->group(function () {
         ->only(['index', 'create', 'store', 'show', 'edit', 'update'])
         ->parameters(['requests' => 'request']);
     Route::post('requests/{request}/submit', [ClearanceRequestController::class, 'submit'])->name('requests.submit');
+    Route::post('requests/{request}/manager-decision', [ClearanceRequestController::class, 'managerDecision'])->name('requests.manager-decision');
+
+    // Reporting manager (T10)
+    Route::get('manager/approvals', [ManagerApprovalController::class, 'index'])
+        ->middleware('permission:manager.decide')
+        ->name('manager.approvals.index');
 
     // Administration
     Route::prefix('admin')->name('admin.')->group(function () {

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\ClearanceReason;
 use App\Enums\RequestStatus;
+use App\Enums\TaskStatus;
+use App\Http\Requests\ManagerDecisionRequest;
 use App\Http\Requests\SaveClearanceRequestRequest;
 use App\Models\ClearanceRequest;
 use App\Models\Department;
@@ -79,7 +81,7 @@ class ClearanceRequestController extends Controller
         Gate::authorize('view', $request);
 
         $request->load([
-            'reportingManager:id,name,email', 'creator:id,name', 'updater:id,name', 'submitter:id,name',
+            'reportingManager:id,name,email', 'creator:id,name', 'updater:id,name', 'submitter:id,name', 'managerDecider:id,name',
             'tasks.assignees:id,name', 'tasks.items', 'tasks.completer:id,name',
         ]);
 
@@ -129,6 +131,25 @@ class ClearanceRequestController extends Controller
         return redirect()
             ->route('requests.show', $request)
             ->with('success', "Draft {$request->request_number} updated.");
+    }
+
+    public function managerDecision(ManagerDecisionRequest $httpRequest, ClearanceRequest $request, WorkflowEngine $engine): RedirectResponse
+    {
+        Gate::authorize('decide', $request);
+
+        $manager = $httpRequest->user();
+        $comment = $httpRequest->validated('comment');
+
+        if ($httpRequest->validated('decision') === 'approve') {
+            $engine->managerApprove($request, $manager, (bool) $httpRequest->handover(), $comment);
+            $first = $request->tasks()->where('status', TaskStatus::InProgress->value)->value('department_name');
+            $message = "{$request->request_number} approved.".($first ? " It is now with {$first}." : '');
+        } else {
+            $engine->managerReject($request, $manager, $httpRequest->handover(), $comment);
+            $message = "{$request->request_number} rejected. HR has been informed on the request.";
+        }
+
+        return redirect()->route('manager.approvals.index')->with('success', $message);
     }
 
     /**

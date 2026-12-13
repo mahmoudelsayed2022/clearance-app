@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\RequestStatus;
 use App\Models\ClearanceRequest;
 use App\Models\User;
 
@@ -13,8 +14,9 @@ class ClearanceRequestPolicy
     }
 
     /**
-     * HR and admins see every request; a reporting manager sees the ones
-     * assigned to them once submitted. Department users gain access in T12.
+     * HR and admins see every request. A manager sees submitted requests sent
+     * to them or belonging to a department they manage. Department users
+     * gain access in T12.
      */
     public function view(User $user, ClearanceRequest $request): bool
     {
@@ -22,9 +24,22 @@ class ClearanceRequestPolicy
             return true;
         }
 
-        return $user->can('requests.view_assigned')
+        if ($request->isDraft() || ! $user->can('requests.view_assigned')) {
+            return false;
+        }
+
+        return $request->reporting_manager_id === $user->id
+            || $request->employeeDepartment?->manager_id === $user->id;
+    }
+
+    /**
+     * Only the manager the request was sent to, while it waits for them.
+     */
+    public function decide(User $user, ClearanceRequest $request): bool
+    {
+        return $user->can('manager.decide')
             && $request->reporting_manager_id === $user->id
-            && ! $request->isDraft();
+            && $request->status === RequestStatus::PendingManagerApproval;
     }
 
     public function create(User $user): bool

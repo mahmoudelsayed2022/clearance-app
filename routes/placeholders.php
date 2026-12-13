@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\Route;
 
 $placeholders = [
     // [uri, route name, permission, title, task]
-    ['manager/approvals', 'manager.approvals.index', 'manager.decide', 'Manager Approvals', 'T10'],
     ['tasks', 'tasks.index', 'tasks.process', 'My Department Tasks', 'T12'],
     ['issues', 'issues.index', 'issues.review', 'Issue Review', 'T13'],
     ['admin/audit', 'admin.audit.index', 'audit.view', 'Audit Log', 'T18'],
