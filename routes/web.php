@@ -26,6 +26,7 @@ Route::middleware('auth')->group(function () {
         ->only(['index', 'create', 'store', 'show', 'edit', 'update'])
         ->parameters(['requests' => 'request']);
     Route::post('requests/{request}/submit', [ClearanceRequestController::class, 'submit'])->name('requests.submit');
+    Route::get('requests/{request}/print', [ClearanceRequestController::class, 'print'])->name('requests.print');
     Route::post('requests/{request}/manager-decision', [ClearanceRequestController::class, 'managerDecision'])->name('requests.manager-decision');
 
     // Reporting manager (T10)

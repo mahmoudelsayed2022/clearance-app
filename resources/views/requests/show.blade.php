@@ -13,6 +13,9 @@
     @elsecan('manager.decide')
         <a href="{{ route('manager.approvals.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to approvals</a>
     @endcan
+    @can('print', $clearanceRequest)
+        <a href="{{ route('requests.print', $clearanceRequest) }}" target="_blank" rel="noopener" class="btn btn-outline-dark"><i class="bi bi-printer me-1"></i> Print report</a>
+    @endcan
     @can('update', $clearanceRequest)
         <a href="{{ route('requests.edit', $clearanceRequest) }}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
     @endcan

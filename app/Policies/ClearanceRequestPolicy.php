@@ -56,4 +56,12 @@ class ClearanceRequestPolicy
     {
         return $user->can('requests.submit') && $request->isDraft();
     }
+
+    /**
+     * The printable clearance report: HR and administrators.
+     */
+    public function print(User $user, ClearanceRequest $request): bool
+    {
+        return $user->can('requests.view_all');
+    }
 }

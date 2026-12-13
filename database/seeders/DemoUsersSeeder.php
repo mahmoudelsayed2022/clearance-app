@@ -7,9 +7,14 @@ use App\Support\Access;
 use Illuminate\Database\Seeder;
 
 /**
- * Demo accounts, one per role (plus one per clearance department).
- * All use the password "password". Do not run this seeder in production.
- * Safe to run again: existing accounts are left untouched.
+ * The five demo accounts. All use the password "password".
+ * Not run in production. Safe to run again: existing accounts are left untouched.
+ *
+ * - admin:   runs the system and creates requests
+ * - hr:      clears HR custody items, reviews department issues, prints reports
+ * - finance: clears Finance custody items
+ * - it:      clears IT custody items
+ * - manager: reporting manager for every department
  */
 class DemoUsersSeeder extends Seeder
 {
@@ -17,14 +22,10 @@ class DemoUsersSeeder extends Seeder
     {
         $users = [
             ['admin@example.com', 'System Administrator', [Access::ROLE_ADMIN]],
-            ['hr@example.com', 'Huda HR', [Access::ROLE_HR]],
-            ['manager@example.com', 'Mohammed Manager', [Access::ROLE_MANAGER]],
-            ['sales.manager@example.com', 'Saad Sales Manager', [Access::ROLE_MANAGER]],
-            ['it@example.com', 'Ibrahim IT', [Access::ROLE_DEPARTMENT]],
+            ['hr@example.com', 'Huda HR', [Access::ROLE_HR, Access::ROLE_DEPARTMENT]],
             ['finance@example.com', 'Fatima Finance', [Access::ROLE_DEPARTMENT]],
-            ['hr.dept@example.com', 'Hassan HR Department', [Access::ROLE_DEPARTMENT]],
-            // One person holding two roles, to show combined menus.
-            ['hr.lead@example.com', 'Layla HR Lead', [Access::ROLE_HR, Access::ROLE_DEPARTMENT]],
+            ['it@example.com', 'Ibrahim IT', [Access::ROLE_DEPARTMENT]],
+            ['manager@example.com', 'Mohammed Manager', [Access::ROLE_MANAGER]],
         ];
 
         foreach ($users as [$email, $name, $roles]) {

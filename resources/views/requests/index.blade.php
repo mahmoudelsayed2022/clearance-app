@@ -90,6 +90,9 @@
                             <td><x-status-badge :status="$item->status" /></td>
                             <td class="text-end text-nowrap">
                                 <a href="{{ route('requests.show', $item) }}" class="btn btn-sm btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                                @can('print', $item)
+                                    <a href="{{ route('requests.print', $item) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark" title="Print report"><i class="bi bi-printer"></i></a>
+                                @endcan
                                 @can('update', $item)
                                     <a href="{{ route('requests.edit', $item) }}" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
                                 @endcan

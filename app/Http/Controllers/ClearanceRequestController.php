@@ -133,6 +133,22 @@ class ClearanceRequestController extends Controller
             ->with('success', "Draft {$request->request_number} updated.");
     }
 
+    /**
+     * Printable clearance report in the layout of the paper clearance form.
+     */
+    public function print(ClearanceRequest $request): View
+    {
+        Gate::authorize('print', $request);
+
+        $request->load([
+            'reportingManager:id,name,email', 'creator:id,name', 'submitter:id,name', 'managerDecider:id,name',
+            'employeeDepartment:id,code,name',
+            'tasks.items', 'tasks.assignees:id,name', 'tasks.completer:id,name',
+        ]);
+
+        return view('requests.print', ['clearanceRequest' => $request]);
+    }
+
     public function managerDecision(ManagerDecisionRequest $httpRequest, ClearanceRequest $request, WorkflowEngine $engine): RedirectResponse
     {
         Gate::authorize('decide', $request);

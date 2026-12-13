@@ -19,6 +19,7 @@ Architecture and the full task plan live in the project doc
 | T07/T09 Submit to manager with workflow snapshot | Done |
 | T08 HR request form (drafts, numbering, list, details) | Done |
 | T10 Manager approvals queue and approve/reject | Done |
+| Printable clearance report (HR and admin) | Done |
 | T12 Department clearance screen | Next |
 
 ## Requirements
@@ -47,15 +48,15 @@ php artisan serve
 Open http://localhost:8000 and sign in with one of the demo accounts
 (all use the password `password`; they are not created in production):
 
-| Email | Role |
-| --- | --- |
-| admin@example.com | System Administrator |
-| hr@example.com | HR User |
-| manager@example.com | Reporting Manager |
-| it@example.com | Department User |
-| finance@example.com | Department User |
-| hr.dept@example.com | Department User |
-| hr.lead@example.com | HR User + Department User |
+| Email | Role | Used for |
+| --- | --- | --- |
+| admin@example.com | System Administrator | Runs the system, creates and submits requests |
+| hr@example.com | HR User + Department User | HR custody items, issue review, printing reports |
+| finance@example.com | Department User | Finance custody items |
+| it@example.com | Department User | IT custody items |
+| manager@example.com | Reporting Manager | Manager of every department |
+
+Demo workflow after the reporting manager: Finance → IT → HR.
 
 Roles and permissions are defined in `app/Support/Access.php` and created by
 `RolesAndPermissionsSeeder`. Code checks permissions, never role names.

@@ -20,7 +20,7 @@ class DemoDepartmentsSeeder extends Seeder
         }
 
         $managers = [
-            'SALES' => 'sales.manager@example.com',
+            'SALES' => 'manager@example.com',
             'OPS' => 'manager@example.com',
             'IT' => 'manager@example.com',
             'FIN' => 'manager@example.com',
