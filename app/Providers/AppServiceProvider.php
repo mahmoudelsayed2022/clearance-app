@@ -24,6 +24,14 @@ class AppServiceProvider extends ServiceProvider
         Route::model('task', ClearanceWorkflowTask::class);
         Route::model('review', ClearanceIssueReview::class);
 
+        View::composer('layouts.partials.topbar', function ($view) {
+            $user = auth()->user();
+            $view->with([
+                'unreadCount' => $user ? $user->unreadNotifications()->count() : 0,
+                'latestNotifications' => $user ? $user->notifications()->limit(6)->get() : collect(),
+            ]);
+        });
+
         View::composer('layouts.partials.sidebar', function ($view) {
             $view->with('navigation', app(Navigation::class)->for(auth()->user()));
         });

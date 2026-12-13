@@ -16,6 +16,7 @@ use App\Models\ClearanceWorkflowTask;
 use App\Models\User;
 use App\Models\WorkflowConfiguration;
 use App\Services\AuditLogger;
+use App\Services\WorkflowNotifier;
 use App\Support\Access;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,7 @@ class WorkflowEngine
     public function __construct(
         private readonly WorkflowConfigValidator $validator,
         private readonly AuditLogger $audit,
+        private readonly WorkflowNotifier $notify,
     ) {}
 
     /**
@@ -86,6 +88,8 @@ class WorkflowEngine
                 ['status' => RequestStatus::Draft->value],
                 ['status' => RequestStatus::PendingManagerApproval->value, 'reporting_manager' => $manager->name, 'workflow_version' => $config->version, 'departments' => $steps],
                 request: $locked);
+
+            $this->notify->requestSubmitted($locked);
 
             return $locked;
         });
@@ -145,6 +149,8 @@ class WorkflowEngine
                 ['status' => RequestStatus::PendingManagerApproval->value],
                 ['status' => RequestStatus::RejectedByManager->value, 'handover' => $handover === null ? null : ($handover ? 'Yes' : 'No'), 'comment' => $comment],
                 request: $locked);
+
+            $this->notify->managerRejected($locked);
 
             return $locked;
         });
@@ -238,6 +244,8 @@ class WorkflowEngine
                     ['status' => RequestStatus::PendingHrReview->value, 'issues' => $issues],
                     request: $request, departmentId: $task->department_id, departmentName: $task->department_name);
 
+                $this->notify->issueRaised($review);
+
                 return $task;
             }
 
@@ -322,6 +330,8 @@ class WorkflowEngine
             $this->assertCanMove($request, RequestStatus::InDepartmentClearance);
             $request->forceFill(['status' => RequestStatus::InDepartmentClearance])->save();
 
+            $this->notify->issueReturned($review);
+
             return $review;
         });
     }
@@ -404,6 +414,8 @@ class WorkflowEngine
                 ['status' => TaskStatus::Pending->value], ['status' => TaskStatus::InProgress->value],
                 request: $request, departmentId: $next->department_id, departmentName: $next->department_name);
 
+            $this->notify->taskActivated($next);
+
             return;
         }
 
@@ -437,6 +449,8 @@ class WorkflowEngine
         $this->audit->log('request.completed', "{$request->request_number} completed automatically: every department cleared it", $request,
             ['status' => $before->value], ['status' => RequestStatus::Completed->value],
             request: $request, system: true);
+
+        $this->notify->requestCompleted($request);
     }
 
     private function assertIsTheirDecision(ClearanceRequest $request, User $manager): void

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ClearanceReason;
 use App\Enums\RequestStatus;
+use App\Enums\TaskStatus;
 use Database\Factories\ClearanceRequestFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -114,6 +115,35 @@ class ClearanceRequest extends Model
      * Requests a manager may see: submitted requests that were sent to them,
      * or that belong to an employee of a department they manage.
      *
+     * @param  Builder<ClearanceRequest>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        if ($user->can('requests.view_all')) {
+            return;
+        }
+
+        if (! $user->can('requests.view_assigned')) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        // Same rules as ClearanceRequestPolicy::view().
+        $query->where('status', '!=', RequestStatus::Draft->value)
+            ->where(function (Builder $q) use ($user) {
+                $q->where('reporting_manager_id', $user->id)
+                    ->orWhereHas('employeeDepartment', fn (Builder $d) => $d->where('manager_id', $user->id));
+
+                if ($user->can('tasks.process')) {
+                    $q->orWhereHas('tasks', fn (Builder $t) => $t
+                        ->where('status', '!=', TaskStatus::Pending->value)
+                        ->whereHas('assignees', fn (Builder $a) => $a->whereKey($user->getKey())));
+                }
+            });
+    }
+
+    /**
      * @param  Builder<ClearanceRequest>  $query
      */
     public function scopeVisibleToManager(Builder $query, User $manager): void

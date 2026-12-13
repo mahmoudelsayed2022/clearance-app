@@ -91,6 +91,7 @@ class ManagerApprovalTest extends TestCase
         $approved = $this->submitted(attributes: ['employee_name' => 'Approved Amal']);
         app(WorkflowEngine::class)->managerApprove($approved, $this->manager, true, null);
         $this->submitted(attributes: ['employee_name' => 'Pending Paul']);
+        $this->manager->notifications()->delete(); // the bell would list both names
 
         $this->actingAs($this->manager)->get('/manager/approvals?tab=department')
             ->assertOk()->assertSee('Approved Amal')->assertSee('Pending Paul');

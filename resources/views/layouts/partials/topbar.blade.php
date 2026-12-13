@@ -8,7 +8,40 @@
     </div>
 
     <div class="d-flex align-items-center gap-3">
-        {{-- Notification bell arrives with T17. --}}
+        <div class="dropdown">
+            <button class="btn btn-light position-relative notification-bell" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications{{ $unreadCount ? ', '.$unreadCount.' unread' : '' }}">
+                <i class="bi bi-bell fs-5"></i>
+                @if ($unreadCount > 0)
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
+                @endif
+            </button>
+            <div class="dropdown-menu dropdown-menu-end shadow p-0 notification-menu">
+                <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                    <span class="fw-semibold">Notifications</span>
+                    @if ($unreadCount > 0)
+                        <form method="POST" action="{{ route('notifications.read-all') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none">Mark all read</button>
+                        </form>
+                    @endif
+                </div>
+                @forelse ($latestNotifications as $n)
+                    <a href="{{ route('notifications.open', $n->id) }}" @class(['dropdown-item notification-item py-2', 'is-unread' => ! $n->read_at])>
+                        <div class="d-flex gap-2">
+                            <i class="bi bi-{{ ($n->data['action_required'] ?? false) ? 'exclamation-circle text-warning' : 'info-circle text-primary' }} mt-1"></i>
+                            <div class="text-wrap">
+                                <div class="fw-semibold small">{{ $n->data['title'] ?? 'Notification' }}</div>
+                                <div class="small text-body-secondary">{{ \Illuminate\Support\Str::limit($n->data['message'] ?? '', 110) }}</div>
+                                <div class="small text-body-tertiary">{{ $n->created_at->diffForHumans() }}</div>
+                            </div>
+                        </div>
+                    </a>
+                @empty
+                    <div class="text-center text-body-secondary small py-4"><i class="bi bi-bell-slash d-block fs-4 mb-1"></i>No notifications yet</div>
+                @endforelse
+                <a href="{{ route('notifications.index') }}" class="dropdown-item text-center small py-2 border-top">See all notifications</a>
+            </div>
+        </div>
         <div class="dropdown">
             <button class="btn btn-light d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center" style="width:32px;height:32px;">

@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentTaskController;
 use App\Http\Controllers\IssueReviewController;
 use App\Http\Controllers\ManagerApprovalController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,11 @@ Route::middleware('auth')->group(function () {
         ->name('dashboard');
 
     Route::get('/profile/password', [ProfileController::class, 'editPassword'])->name('profile.password');
+
+    // In-app notifications (T15)
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('notifications/{id}/open', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
     // Clearance requests (T08). Access is decided per action by ClearanceRequestPolicy.
     // Must come before the resource so "delete-all" is not read as a request id.

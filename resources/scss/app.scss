@@ -411,3 +411,21 @@ $sidebar-bg: #14304d;
 // Audit log details row
 .audit-details > td { background: #f6f8fb; padding: .75rem 1rem; }
 .audit-table .badge { white-space: normal; text-align: left; }
+
+// Notification bell
+.notification-menu { width: 360px; max-height: 480px; overflow-y: auto; }
+.notification-item { white-space: normal; border-left: 3px solid transparent; }
+.notification-item.is-unread { background: rgba($primary, .06); border-left-color: $primary; }
+
+// Dashboard (T16)
+.stat-tiles .stat-card { transition: box-shadow .15s, border-color .15s; color: inherit; }
+.stat-tiles .stat-card:hover { box-shadow: 0 .25rem .75rem rgba(0,0,0,.08); }
+.stat-tiles .stat-card.is-active { border-color: $primary; box-shadow: 0 0 0 2px rgba($primary, .25); }
+.stat-icon { width: 2rem; height: 2rem; border-radius: .5rem; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.stack-bar { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; background: #e9edf3; }
+.stack-bar .seg { display: block; height: 100%; }
+.seg-cleared { background: #2e8b57; }
+.seg-working { background: #2a78c2; }
+.seg-hr { background: #e0a100; }
+.seg-upcoming { background: #c7cfda; }
+.legend-dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; margin-right: .35rem; vertical-align: middle; }
