@@ -339,6 +339,45 @@ class WorkflowEngine
     /**
      * @return array{0: ClearanceRequest, 1: ClearanceIssueReview, 2: ClearanceWorkflowTask}
      */
+    /**
+     * HR or an admin stops a request that has not finished. Open department
+     * tasks and open issue reviews are closed so they leave every queue.
+     */
+    public function cancel(ClearanceRequest $request, User $user, string $reason): ClearanceRequest
+    {
+        return DB::transaction(function () use ($request, $user, $reason) {
+            $locked = $this->lock($request);
+            $before = $locked->status;
+            $this->assertCanMove($locked, RequestStatus::Cancelled);
+
+            $waiting = $locked->currentTask && $locked->currentTask->isOpenForDepartment() ? $locked->currentTask : null;
+            $waitingUsers = $waiting ? $waiting->assignees()->wherePivotNull('approved_at')->get() : collect();
+            $wasWithManager = $before === RequestStatus::PendingManagerApproval;
+
+            $locked->tasks()->where('status', '!=', TaskStatus::Approved->value)->update(['status' => TaskStatus::Cancelled->value]);
+            $locked->issueReviews()->where('status', IssueReviewStatus::Open->value)->update(['status' => IssueReviewStatus::Cancelled->value]);
+
+            $locked->forceFill([
+                'status' => RequestStatus::Cancelled,
+                'cancelled_by' => $user->id,
+                'cancelled_at' => now(),
+                'cancel_reason' => $reason,
+                'current_task_id' => null,
+                'updated_by' => $user->id,
+            ])->save();
+
+            $this->audit->log('request.cancelled', "{$locked->request_number} cancelled by {$user->name}", $locked,
+                ['status' => $before->value], ['status' => RequestStatus::Cancelled->value, 'reason' => $reason],
+                request: $locked);
+
+            if ($before !== RequestStatus::Draft) {
+                $this->notify->requestCancelled($locked, $wasWithManager ? $locked->reportingManager : null, $waitingUsers);
+            }
+
+            return $locked;
+        });
+    }
+
     private function lockReview(ClearanceIssueReview $review): array
     {
         $request = $this->lock($review->request);

@@ -58,6 +58,7 @@
                     \App\Enums\TaskStatus::Approved => 'done',
                     \App\Enums\TaskStatus::InProgress, \App\Enums\TaskStatus::ReturnedToDepartment => 'current',
                     \App\Enums\TaskStatus::PendingHrReview => 'review',
+                    \App\Enums\TaskStatus::Cancelled => 'cancelled',
                     default => 'upcoming',
                 })
                 <li class="timeline-step is-{{ $state }}">

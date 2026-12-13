@@ -71,6 +71,12 @@ class ClearanceRequest extends Model
     }
 
     /** @return HasMany<ClearanceWorkflowTask, $this> */
+    /** @return BelongsTo<User, $this> */
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
     public function tasks(): HasMany
     {
         return $this->hasMany(ClearanceWorkflowTask::class)->orderBy('sequence');

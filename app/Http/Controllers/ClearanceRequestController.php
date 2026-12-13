@@ -199,6 +199,20 @@ class ClearanceRequestController extends Controller
         return redirect()->route('manager.approvals.index')->with('success', $message);
     }
 
+    public function cancel(Request $httpRequest, ClearanceRequest $request, WorkflowEngine $engine): RedirectResponse
+    {
+        Gate::authorize('cancel', $request);
+
+        $reason = $httpRequest->validate(
+            ['cancel_reason' => ['required', 'string', 'min:3', 'max:1000']],
+            ['cancel_reason.required' => 'Write why the request is being cancelled.'],
+        )['cancel_reason'];
+
+        $engine->cancel($request, $httpRequest->user(), $reason);
+
+        return redirect()->route('requests.show', $request)->with('success', "{$request->request_number} was cancelled.");
+    }
+
     /**
      * @return array{departments: Collection<int, Department>, reasons: array<int, ClearanceReason>}
      */

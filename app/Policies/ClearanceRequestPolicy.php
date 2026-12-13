@@ -85,4 +85,12 @@ class ClearanceRequestPolicy
     {
         return $user->can('requests.delete');
     }
+
+    /**
+     * HR and admins may stop a request that has not reached a final status.
+     */
+    public function cancel(User $user, ClearanceRequest $request): bool
+    {
+        return $user->can('requests.cancel') && ! $request->status->isFinal();
+    }
 }

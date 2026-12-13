@@ -25,7 +25,12 @@ Architecture and the full task plan live in the project doc
 | T14 Automatic completion | Done |
 | T18 Audit log (read-only, survives deletions) | Done |
 | Admin delete of one or all requests | Done |
-| T15 Notifications, T16 Dashboard statistics | Next |
+| T15 Request details and timeline | Done |
+| T16 Dashboard (status tiles, department statistics, filters) | Done |
+| T17 Notifications: bell + e-mail with the request number and a direct link | Done |
+| Cancel a request (HR and admin, with reason) | Done |
+| T19 Feature tests (145 tests, incl. a full screen-driven demo scenario) | Done |
+| T20 Security pass (headers, no-cache, login throttle, `app:create-admin`) and demo script | Done |
 
 ## Requirements
 
@@ -89,6 +94,32 @@ Tests run on an in-memory SQLite database, so they never touch your MySQL data.
 | Placeholder dashboard and change-password page | `app/Http/Controllers/*`, `resources/views/dashboard.blade.php`, `resources/views/profile/password.blade.php` |
 | Seeder for the first administrator | `database/seeders/DatabaseSeeder.php` |
 | Feature tests (10) | `tests/Feature/Auth/AuthenticationTest.php` |
+
+## Demo script (password for every demo user: `password`)
+
+1. **admin@example.com**: Clearance Requests → New Request, choose the employee's department (its manager is filled in), save, then **Submit to manager**.
+2. **manager@example.com**: the bell and the dashboard show the waiting request → Manager Approvals → Approve (handover Yes).
+3. **finance@example.com**: My Department Tasks → open the request, mark one item **Issue Found** with a note, submit.
+4. **hr@example.com**: Issue Review → open the issue → **Return to department** with a comment.
+5. **finance@example.com**: the bell shows the return → clear every item and submit.
+6. **it@example.com**, then **hr@example.com** (HR custody): clear and submit.
+7. The request becomes **Completed** by itself. HR/admin open it and press **Print report**; admin checks Audit Log.
+
+## E-mail
+
+Every person who has to act gets an e-mail with the request number and a button that opens the request directly.
+With `MAIL_MAILER=log` the e-mails are written to `storage/logs/laravel.log`. For real delivery set
+`MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM_ADDRESS`,
+and set `APP_URL` to the address users open, because the links in the e-mail are built from it.
+`MAIL_NOTIFICATIONS=false` keeps only the in-app bell.
+
+## Production first admin
+
+Demo users are not seeded when `APP_ENV=production`. Create the first administrator with:
+
+```
+php artisan app:create-admin
+```
 
 ## Notes
 

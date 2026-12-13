@@ -23,6 +23,9 @@
             </button>
         </form>
     @endcan
+    @can('cancel', $clearanceRequest)
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelModal"><i class="bi bi-slash-circle me-1"></i> Cancel request</button>
+    @endcan
     @can('print', $clearanceRequest)
         <a href="{{ route('requests.print', $clearanceRequest) }}" target="_blank" rel="noopener" class="btn btn-outline-dark"><i class="bi bi-printer me-1"></i> Print report</a>
     @endcan
@@ -51,6 +54,43 @@
             </ul>
         </div>
     @endif
+
+    @if ($clearanceRequest->status === \App\Enums\RequestStatus::Cancelled)
+        <div class="alert alert-dark d-flex gap-2 align-items-start">
+            <i class="bi bi-slash-circle mt-1"></i>
+            <div>
+                <strong>Cancelled</strong> by {{ $clearanceRequest->canceller?->name ?? 'a deleted user' }} on {{ $clearanceRequest->cancelled_at?->format('d M Y H:i') }}.
+                <div>Reason: {{ $clearanceRequest->cancel_reason }}</div>
+            </div>
+        </div>
+    @endif
+
+    @can('cancel', $clearanceRequest)
+        <div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <form method="POST" action="{{ route('requests.cancel', $clearanceRequest) }}" class="modal-content">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="cancelModalLabel">Cancel {{ $clearanceRequest->request_number }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-body-secondary">The request stops where it is and leaves every queue. The people who were waiting on it are told. This cannot be undone.</p>
+                        <label for="cancel_reason" class="form-label">Reason <span class="text-danger">*</span></label>
+                        <textarea name="cancel_reason" id="cancel_reason" rows="3" required minlength="3" maxlength="1000" class="form-control @error('cancel_reason') is-invalid @enderror">{{ old('cancel_reason') }}</textarea>
+                        @error('cancel_reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep the request</button>
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-slash-circle me-1"></i> Cancel request</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        @error('cancel_reason')
+            <script>document.addEventListener('DOMContentLoaded', () => bootstrap.Modal.getOrCreateInstance('#cancelModal').show());</script>
+        @enderror
+    @endcan
 
     @if ($clearanceRequest->isDraft())
         <div class="alert alert-secondary d-flex gap-2 align-items-start">

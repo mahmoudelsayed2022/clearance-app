@@ -91,7 +91,7 @@ class WorkflowNotifier
 
     public function requestCompleted(ClearanceRequest $request): void
     {
-        $recipients = $this->usersWithPermission('issues.review')->push($request->creator)->filter()->unique('id');
+        $recipients = $this->usersWithPermission('issues.review')->push($request->creator)->push($request->reportingManager)->filter()->unique('id');
 
         $this->send($recipients, new WorkflowNotification(
             'completed',
@@ -99,6 +99,27 @@ class WorkflowNotifier
             "Every department has cleared {$request->employee_name}. The clearance report is ready to print.",
             route('requests.print', $request),
             'Open the clearance report',
+            $request,
+            actionRequired: false,
+        ));
+    }
+
+    /**
+     * People who were expected to act on the request, and the requester.
+     *
+     * @param  Collection<int, User>  $waitingUsers
+     */
+    public function requestCancelled(ClearanceRequest $request, ?User $manager, Collection $waitingUsers): void
+    {
+        $recipients = collect($waitingUsers)->push($manager)->push($request->creator)
+            ->filter()->reject(fn (User $u) => $u->id === $request->cancelled_by);
+
+        $this->send($recipients, new WorkflowNotification(
+            'cancelled',
+            "Request cancelled: {$request->request_number}",
+            "The clearance request for {$request->employee_name} was cancelled. Reason: {$request->cancel_reason}. No action is needed from you.",
+            route('requests.show', $request),
+            'View the request',
             $request,
             actionRequired: false,
         ));

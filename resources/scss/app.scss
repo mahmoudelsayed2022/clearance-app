@@ -429,3 +429,5 @@ $sidebar-bg: #14304d;
 .seg-hr { background: #e0a100; }
 .seg-upcoming { background: #c7cfda; }
 .legend-dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; margin-right: .35rem; vertical-align: middle; }
+.timeline-step.is-cancelled { opacity: .55; }
+.timeline-step.is-cancelled .timeline-dot { background: #e9ecef; border-color: #adb5bd; color: #6c757d; text-decoration: line-through; }

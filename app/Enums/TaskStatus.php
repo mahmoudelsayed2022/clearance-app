@@ -9,6 +9,7 @@ enum TaskStatus: string
     case PendingHrReview = 'pending_hr_review';
     case Approved = 'approved';
     case ReturnedToDepartment = 'returned_to_department';
+    case Cancelled = 'cancelled';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum TaskStatus: string
             self::PendingHrReview => 'Pending HR Review',
             self::Approved => 'Approved',
             self::ReturnedToDepartment => 'Returned to Department',
+            self::Cancelled => 'Cancelled',
         };
     }
 
@@ -29,6 +31,7 @@ enum TaskStatus: string
             self::PendingHrReview => 'warning',
             self::Approved => 'success',
             self::ReturnedToDepartment => 'danger',
+            self::Cancelled => 'dark',
         };
     }
 }
