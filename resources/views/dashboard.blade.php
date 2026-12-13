@@ -5,24 +5,18 @@
 @section('subheader', 'Welcome back, ' . auth()->user()->name)
 
 @section('content')
-    @if ($awaitingMe !== null)
-        <a href="{{ route('manager.approvals.index') }}" @class(['card awaiting-card text-decoration-none mb-4', 'has-items' => $awaitingMe > 0])>
+    @foreach ($cards as $card)
+        <a href="{{ $card['route'] }}" @class(['card awaiting-card text-decoration-none mb-3', 'has-items' => $card['count'] > 0])>
             <div class="card-body d-flex align-items-center gap-3">
-                <div class="awaiting-icon"><i class="bi bi-hourglass-split"></i></div>
+                <div class="awaiting-icon"><i class="bi bi-{{ $card['icon'] }}"></i></div>
                 <div class="flex-grow-1">
-                    <div class="fw-semibold fs-5">
-                        @if ($awaitingMe > 0)
-                            {{ $awaitingMe }} request{{ $awaitingMe === 1 ? ' is' : 's are' }} waiting for your approval
-                        @else
-                            Nothing is waiting for your approval
-                        @endif
-                    </div>
-                    <div class="small text-body-secondary">Open Manager Approvals to review them</div>
+                    <div class="fw-semibold fs-5">{{ $card['title'] }}</div>
+                    <div class="small text-body-secondary">{{ $card['hint'] }}</div>
                 </div>
                 <i class="bi bi-arrow-right fs-4"></i>
             </div>
         </a>
-    @endif
+    @endforeach
 
     {{-- Placeholder tiles. Real figures are wired in T16. --}}
     <div class="row g-3 mb-4">

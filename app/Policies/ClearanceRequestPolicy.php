@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\RequestStatus;
+use App\Enums\TaskStatus;
 use App\Models\ClearanceRequest;
 use App\Models\User;
 
@@ -28,8 +29,15 @@ class ClearanceRequestPolicy
             return false;
         }
 
-        return $request->reporting_manager_id === $user->id
-            || $request->employeeDepartment?->manager_id === $user->id;
+        if ($request->reporting_manager_id === $user->id || $request->employeeDepartment?->manager_id === $user->id) {
+            return true;
+        }
+
+        // Department users: once their department's turn has come.
+        return $user->can('tasks.process') && $request->tasks()
+            ->where('status', '!=', TaskStatus::Pending->value)
+            ->whereHas('assignees', fn ($q) => $q->whereKey($user->getKey()))
+            ->exists();
     }
 
     /**

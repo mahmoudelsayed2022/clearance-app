@@ -6,6 +6,8 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WorkflowConfigurationController;
 use App\Http\Controllers\ClearanceRequestController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartmentTaskController;
+use App\Http\Controllers\IssueReviewController;
 use App\Http\Controllers\ManagerApprovalController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +35,22 @@ Route::middleware('auth')->group(function () {
     Route::get('manager/approvals', [ManagerApprovalController::class, 'index'])
         ->middleware('permission:manager.decide')
         ->name('manager.approvals.index');
+
+    // Department clearance (T12)
+    Route::middleware('permission:tasks.process')->group(function () {
+        Route::get('tasks', [DepartmentTaskController::class, 'index'])->name('tasks.index');
+        Route::post('tasks/{task}/submit', [DepartmentTaskController::class, 'submit'])->name('tasks.submit');
+    });
+    // Viewing a task is decided by the policy (HR/admin may open it too).
+    Route::get('tasks/{task}', [DepartmentTaskController::class, 'show'])->name('tasks.show');
+
+    // HR issue review (T13)
+    Route::middleware('permission:issues.review')->group(function () {
+        Route::get('issues', [IssueReviewController::class, 'index'])->name('issues.index');
+        Route::get('issues/{review}', [IssueReviewController::class, 'show'])->name('issues.show');
+        Route::post('issues/{review}/resolve', [IssueReviewController::class, 'resolve'])->name('issues.resolve');
+        Route::post('issues/{review}/return', [IssueReviewController::class, 'return'])->name('issues.return');
+    });
 
     // Administration
     Route::prefix('admin')->name('admin.')->group(function () {

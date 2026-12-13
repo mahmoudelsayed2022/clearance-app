@@ -46,6 +46,29 @@ class ClearanceWorkflowTask extends Model
         return $this->hasMany(ClearanceRequestItem::class)->orderBy('sort_order');
     }
 
+    /** @return HasMany<ClearanceIssueReview, $this> */
+    public function issueReviews(): HasMany
+    {
+        return $this->hasMany(ClearanceIssueReview::class)->orderBy('id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    public function isAssignedTo(User $user): bool
+    {
+        return $this->assignees()->whereKey($user->getKey())->exists();
+    }
+
+    /** True while the department can work on it (its turn, or returned by HR). */
+    public function isOpenForDepartment(): bool
+    {
+        return in_array($this->status, [TaskStatus::InProgress, TaskStatus::ReturnedToDepartment], true);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function completer(): BelongsTo
     {

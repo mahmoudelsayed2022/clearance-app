@@ -75,6 +75,18 @@ class ClearanceRequest extends Model
         return $this->hasMany(ClearanceWorkflowTask::class)->orderBy('sequence');
     }
 
+    /** @return HasMany<ClearanceIssueReview, $this> */
+    public function issueReviews(): HasMany
+    {
+        return $this->hasMany(ClearanceIssueReview::class)->orderBy('id');
+    }
+
+    /** @return BelongsTo<ClearanceWorkflowTask, $this> */
+    public function currentTask(): BelongsTo
+    {
+        return $this->belongsTo(ClearanceWorkflowTask::class, 'current_task_id');
+    }
+
     /** @return BelongsTo<WorkflowConfiguration, $this> */
     public function workflowConfiguration(): BelongsTo
     {

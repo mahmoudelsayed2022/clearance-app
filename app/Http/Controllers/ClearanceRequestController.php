@@ -82,7 +82,8 @@ class ClearanceRequestController extends Controller
 
         $request->load([
             'reportingManager:id,name,email', 'creator:id,name', 'updater:id,name', 'submitter:id,name', 'managerDecider:id,name',
-            'tasks.assignees:id,name', 'tasks.items', 'tasks.completer:id,name',
+            'tasks.assignees:id,name', 'tasks.items.responses', 'tasks.completer:id,name', 'tasks.submitter:id,name',
+            'issueReviews.task:id,department_name', 'issueReviews.raiser:id,name', 'issueReviews.decider:id,name',
         ]);
 
         // For drafts, tell HR up front if the workflow would block submitting.
@@ -143,7 +144,7 @@ class ClearanceRequestController extends Controller
         $request->load([
             'reportingManager:id,name,email', 'creator:id,name', 'submitter:id,name', 'managerDecider:id,name',
             'employeeDepartment:id,code,name',
-            'tasks.items', 'tasks.assignees:id,name', 'tasks.completer:id,name',
+            'tasks.items.responses', 'tasks.assignees:id,name', 'tasks.completer:id,name',
         ]);
 
         return view('requests.print', ['clearanceRequest' => $request]);

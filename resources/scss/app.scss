@@ -384,3 +384,26 @@ $sidebar-bg: #14304d;
 
     &:hover { box-shadow: 0 2px 8px rgba(20, 48, 77, .1); }
 }
+
+// Department clearance: per-item status pills
+.status-pill {
+    border: 1.5px solid $input-border-color;
+    background: #fff;
+    color: $body-color;
+    border-radius: 2rem;
+    padding: .3rem .8rem;
+
+    &.is-invalid { border-color: $form-feedback-invalid-color; }
+}
+
+@each $value, $color in (cleared: $success, not_applicable: $info, issue_found: $danger) {
+    .btn-check:checked + .status-pill.status-#{$value} {
+        background: $color;
+        border-color: $color;
+        color: #fff;
+        font-weight: 600;
+    }
+    .status-pill.status-#{$value}:hover { border-color: $color; }
+}
+
+.item-row.has-issue { background: rgba($danger, .04); }

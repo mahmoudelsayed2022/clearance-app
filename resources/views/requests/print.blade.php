@@ -4,8 +4,8 @@
     $box = fn (bool $checked) => $checked ? '☑' : '☐';
     $approved = $r->manager_decision === 'approved';
     $rejected = $r->manager_decision === 'rejected';
-    // Item outcome is recorded by the department clearance screen (T12); until then every box is empty.
-    $outcome = fn ($item) => $item->getAttribute('status');
+    // Latest answer given by the department for each item (empty until the department submits).
+    $answer = fn ($item) => $item->responseFor();
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -132,13 +132,14 @@
                     </thead>
                     <tbody>
                         @foreach ($task->items as $item)
-                            @php($s = $outcome($item))
+                            @php($a = $answer($item))
+                            @php($s = $a?->status?->value)
                             <tr>
                                 <td>{{ $item->name }} @unless ($item->is_mandatory)<span class="optional">(optional)</span>@endunless</td>
                                 <td class="c">{{ $box($s === 'cleared') }}</td>
                                 <td class="c">{{ $box($s === 'not_applicable') }}</td>
                                 <td class="c">{{ $box($s === 'issue_found') }}</td>
-                                <td>{{ $item->getAttribute('note') }}</td>
+                                <td>{{ $a?->note }}</td>
                             </tr>
                         @endforeach
                     </tbody>

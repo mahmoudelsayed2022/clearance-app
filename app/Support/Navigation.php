@@ -2,7 +2,11 @@
 
 namespace App\Support;
 
+use App\Enums\IssueReviewStatus;
+use App\Enums\TaskStatus;
+use App\Models\ClearanceIssueReview;
 use App\Models\ClearanceRequest;
+use App\Models\ClearanceWorkflowTask;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -60,6 +64,11 @@ class Navigation
     {
         return match ($key) {
             'manager_pending' => ClearanceRequest::query()->awaitingManager($user)->count(),
+            'tasks_open' => ClearanceWorkflowTask::query()
+                ->whereIn('status', [TaskStatus::InProgress->value, TaskStatus::ReturnedToDepartment->value])
+                ->whereHas('assignees', fn ($q) => $q->whereKey($user->getKey()))
+                ->count(),
+            'issues_open' => ClearanceIssueReview::query()->where('status', IssueReviewStatus::Open->value)->count(),
             default => 0,
         };
     }

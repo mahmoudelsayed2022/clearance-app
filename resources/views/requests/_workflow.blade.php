@@ -64,7 +64,9 @@
                     <span class="timeline-dot">@if ($state === 'done')<i class="bi bi-check-lg"></i>@else{{ $task->sequence }}@endif</span>
                     <div class="flex-grow-1">
                         <div class="d-flex flex-wrap justify-content-between gap-2">
-                            <div class="fw-semibold">{{ $task->department_name }}</div>
+                            <div class="fw-semibold">
+                                @can('view', $task)<a href="{{ route('tasks.show', $task) }}" class="text-decoration-none">{{ $task->department_name }}</a>@else{{ $task->department_name }}@endcan
+                            </div>
                             <x-status-badge :status="$task->status" />
                         </div>
                         <div class="small text-body-secondary">
@@ -72,6 +74,13 @@
                             · {{ $task->approval_mode->label() }}
                             · {{ $task->items->count() }} item{{ $task->items->count() === 1 ? '' : 's' }}
                         </div>
+                        @if ($task->completed_at)
+                            <div class="small text-success-emphasis"><i class="bi bi-check2 me-1"></i>Cleared by {{ $task->completer?->name }} · {{ $task->completed_at->format('d M Y H:i') }}</div>
+                        @elseif ($task->status === \App\Enums\TaskStatus::PendingHrReview)
+                            <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1"></i>Issue reported · waiting for HR review</div>
+                        @elseif ($task->status === \App\Enums\TaskStatus::ReturnedToDepartment)
+                            <div class="small text-danger-emphasis"><i class="bi bi-arrow-return-left me-1"></i>Returned by HR for correction</div>
+                        @endif
                     </div>
                 </li>
             @endforeach
@@ -90,7 +99,13 @@
                 <span class="timeline-dot"><i class="bi bi-flag"></i></span>
                 <div>
                     <div class="fw-semibold">Completed automatically</div>
-                    <div class="small text-body-secondary">When every department has cleared the request</div>
+                    <div class="small text-body-secondary">
+                        @if ($clearanceRequest->completed_at)
+                            Completed {{ $clearanceRequest->completed_at->format('d M Y H:i') }}
+                        @else
+                            When every department has cleared the request
+                        @endif
+                    </div>
                 </div>
             </li>
         </ol>

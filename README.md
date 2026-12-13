@@ -20,7 +20,10 @@ Architecture and the full task plan live in the project doc
 | T08 HR request form (drafts, numbering, list, details) | Done |
 | T10 Manager approvals queue and approve/reject | Done |
 | Printable clearance report (HR and admin) | Done |
-| T12 Department clearance screen | Next |
+| T12 Department clearance screen (Cleared / N/A / Issue Found per item) | Done |
+| T13 HR issue review (resolve or return) | Done |
+| T14 Automatic completion | Done |
+| T15 Notifications, T16 Dashboard statistics, T18 Audit log | Next |
 
 ## Requirements
 

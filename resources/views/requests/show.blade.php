@@ -85,6 +85,7 @@
             @endif
 
             @include('requests._workflow', ['clearanceRequest' => $clearanceRequest])
+            @include('requests._department_results', ['clearanceRequest' => $clearanceRequest])
         </div>
 
         <div class="col-lg-4">

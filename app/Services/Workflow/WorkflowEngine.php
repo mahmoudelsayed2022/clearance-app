@@ -2,13 +2,21 @@
 
 namespace App\Services\Workflow;
 
+use App\Enums\ApprovalMode;
+use App\Enums\IssueReviewStatus;
+use App\Enums\ItemStatus;
 use App\Enums\RequestStatus;
 use App\Enums\TaskStatus;
 use App\Exceptions\InvalidTransitionException;
+use App\Models\ClearanceIssueReview;
+use App\Models\ClearanceItemResponse;
 use App\Models\ClearanceRequest;
+use App\Models\ClearanceRequestItem;
+use App\Models\ClearanceWorkflowTask;
 use App\Models\User;
 use App\Models\WorkflowConfiguration;
 use App\Support\Access;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -123,9 +131,209 @@ class WorkflowEngine
     }
 
     /**
+     * A department user submits their department's clearance.
+     *
+     * @param  array<int, array{status: string, note: ?string}>  $answers  keyed by clearance_request_items.id
+     * @param  int  $cycle  the cycle the form was opened on (stale forms are refused)
+     */
+    public function submitDepartment(ClearanceWorkflowTask $task, User $user, array $answers, ?string $comment, int $cycle): ClearanceWorkflowTask
+    {
+        return DB::transaction(function () use ($task, $user, $answers, $comment, $cycle) {
+            $request = $this->lock($task->request);
+            /** @var ClearanceWorkflowTask $task */
+            $task = ClearanceWorkflowTask::query()->whereKey($task->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $task->isOpenForDepartment()) {
+                $by = $task->submitter?->name;
+                throw new InvalidTransitionException(
+                    $by ? "{$task->department_name} clearance was already submitted by {$by} at {$task->submitted_at?->format('d M Y H:i')}."
+                        : "It is not {$task->department_name}'s turn on {$request->request_number}."
+                );
+            }
+
+            if ($request->status !== RequestStatus::InDepartmentClearance || $request->current_task_id !== $task->id) {
+                throw new InvalidTransitionException("It is not {$task->department_name}'s turn on {$request->request_number}.");
+            }
+
+            if ($task->cycle !== $cycle) {
+                throw new InvalidTransitionException('This form is out of date because the task was updated. Open it again.');
+            }
+
+            if (! $task->isAssignedTo($user)) {
+                throw new InvalidTransitionException("You are not assigned to {$task->department_name} on this request.");
+            }
+
+            $items = $task->items()->get()->keyBy('id');
+            $this->assertAnswersComplete($items, $answers);
+
+            foreach ($items as $item) {
+                ClearanceItemResponse::query()->updateOrCreate(
+                    ['clearance_request_item_id' => $item->id, 'cycle' => $task->cycle],
+                    [
+                        'clearance_workflow_task_id' => $task->id,
+                        'status' => ItemStatus::from($answers[$item->id]['status']),
+                        'note' => $answers[$item->id]['note'] ?? null,
+                        'responded_by' => $user->id,
+                        'responded_at' => now(),
+                    ],
+                );
+            }
+
+            $task->forceFill([
+                'department_comment' => $comment,
+                'submitted_by' => $user->id,
+                'submitted_at' => now(),
+            ]);
+
+            $hasIssue = $items->contains(fn ($item) => $answers[$item->id]['status'] === ItemStatus::IssueFound->value);
+
+            if ($hasIssue) {
+                // Pause the workflow until HR resolves or returns it.
+                $task->status = TaskStatus::PendingHrReview;
+                $task->save();
+
+                $this->assertCanMove($request, RequestStatus::PendingHrReview);
+                $request->forceFill(['status' => RequestStatus::PendingHrReview])->save();
+
+                ClearanceIssueReview::create([
+                    'clearance_request_id' => $request->id,
+                    'clearance_workflow_task_id' => $task->id,
+                    'cycle' => $task->cycle,
+                    'status' => IssueReviewStatus::Open,
+                    'raised_by' => $user->id,
+                    'raised_at' => now(),
+                ]);
+
+                return $task;
+            }
+
+            if ($task->approval_mode === ApprovalMode::All) {
+                $task->assignees()->updateExistingPivot($user->id, ['approved_at' => now()]);
+                $waiting = $task->assignees()->wherePivotNull('approved_at')->exists();
+
+                if ($waiting) {
+                    $task->save(); // answers saved; other assignees still have to sign off
+
+                    return $task;
+                }
+            }
+
+            $this->approveTask($task, $user);
+            $this->activateNext($request);
+
+            return $task;
+        });
+    }
+
+    /**
+     * HR accepts the reported issue: the department's clearance counts as done
+     * and the next department starts.
+     */
+    public function resolveIssue(ClearanceIssueReview $review, User $hr, string $comment): ClearanceIssueReview
+    {
+        return DB::transaction(function () use ($review, $hr, $comment) {
+            [$request, $review, $task] = $this->lockReview($review);
+
+            $review->forceFill([
+                'status' => IssueReviewStatus::Resolved,
+                'hr_comment' => $comment,
+                'decided_by' => $hr->id,
+                'decided_at' => now(),
+            ])->save();
+
+            $this->approveTask($task, $task->submitter ?? $hr);
+
+            $this->assertCanMove($request, RequestStatus::InDepartmentClearance);
+            $request->forceFill(['status' => RequestStatus::InDepartmentClearance])->save();
+
+            $this->activateNext($request);
+
+            return $review;
+        });
+    }
+
+    /**
+     * HR sends the department back to correct its answers. Earlier answers
+     * are kept; the department answers again in a new cycle.
+     */
+    public function returnIssue(ClearanceIssueReview $review, User $hr, string $reason): ClearanceIssueReview
+    {
+        return DB::transaction(function () use ($review, $hr, $reason) {
+            [$request, $review, $task] = $this->lockReview($review);
+
+            $review->forceFill([
+                'status' => IssueReviewStatus::Returned,
+                'hr_comment' => $reason,
+                'decided_by' => $hr->id,
+                'decided_at' => now(),
+            ])->save();
+
+            $task->forceFill([
+                'status' => TaskStatus::ReturnedToDepartment,
+                'cycle' => $task->cycle + 1,
+            ])->save();
+            $task->assignees()->newPivotStatement()->where('clearance_workflow_task_id', $task->id)->update(['approved_at' => null]);
+
+            $this->assertCanMove($request, RequestStatus::InDepartmentClearance);
+            $request->forceFill(['status' => RequestStatus::InDepartmentClearance])->save();
+
+            return $review;
+        });
+    }
+
+    /**
+     * @return array{0: ClearanceRequest, 1: ClearanceIssueReview, 2: ClearanceWorkflowTask}
+     */
+    private function lockReview(ClearanceIssueReview $review): array
+    {
+        $request = $this->lock($review->request);
+        $review = ClearanceIssueReview::query()->whereKey($review->getKey())->lockForUpdate()->firstOrFail();
+        $task = ClearanceWorkflowTask::query()->whereKey($review->clearance_workflow_task_id)->lockForUpdate()->firstOrFail();
+
+        if (! $review->isOpen() || $task->status !== TaskStatus::PendingHrReview || $request->status !== RequestStatus::PendingHrReview) {
+            throw new InvalidTransitionException("This issue on {$request->request_number} was already decided.");
+        }
+
+        return [$request, $review, $task];
+    }
+
+    private function approveTask(ClearanceWorkflowTask $task, User $completedBy): void
+    {
+        $task->forceFill([
+            'status' => TaskStatus::Approved,
+            'completed_by' => $completedBy->id,
+            'completed_at' => now(),
+        ])->save();
+    }
+
+    /**
+     * @param  Collection<int, ClearanceRequestItem>  $items
+     * @param  array<int, array{status: string, note: ?string}>  $answers
+     */
+    private function assertAnswersComplete($items, array $answers): void
+    {
+        $errors = [];
+
+        foreach ($items as $item) {
+            $answer = $answers[$item->id] ?? null;
+            $status = ItemStatus::tryFrom((string) ($answer['status'] ?? ''));
+
+            if (! $status || $status === ItemStatus::Pending) {
+                $errors["items.{$item->id}.status"] = "Choose a status for \"{$item->name}\".";
+            } elseif ($status === ItemStatus::IssueFound && blank($answer['note'] ?? null)) {
+                $errors["items.{$item->id}.note"] = "Explain the issue for \"{$item->name}\".";
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
      * Activate the lowest-sequence task still pending. Refuses to run while
      * another task of the request is active, so departments never overlap.
-     * When nothing is left, completion takes over (T14).
+     * When nothing is left, the request completes automatically.
      */
     private function activateNext(ClearanceRequest $request): void
     {
@@ -138,12 +346,38 @@ class WorkflowEngine
 
         $next = $tasks->where('status', TaskStatus::Pending)->sortBy('sequence')->first();
 
-        if (! $next) {
-            return; // Automatic completion is added in T14.
+        if ($next) {
+            $next->forceFill(['status' => TaskStatus::InProgress, 'activated_at' => now()])->save();
+            $request->forceFill(['current_task_id' => $next->id])->save();
+
+            return;
         }
 
-        $next->forceFill(['status' => TaskStatus::InProgress, 'activated_at' => now()])->save();
-        $request->forceFill(['current_task_id' => $next->id])->save();
+        $this->completeIfDone($request, $tasks);
+    }
+
+    /**
+     * T14: mark the request Completed once every department has approved,
+     * no issue is open and the manager approved. No HR click needed.
+     *
+     * @param  Collection<int, ClearanceWorkflowTask>  $tasks
+     */
+    private function completeIfDone(ClearanceRequest $request, $tasks): void
+    {
+        $allApproved = $tasks->isNotEmpty() && $tasks->every(fn ($t) => $t->status === TaskStatus::Approved);
+        $openIssue = $request->issueReviews()->where('status', IssueReviewStatus::Open->value)->exists();
+        $managerApproved = $request->manager_decision === 'approved';
+
+        if (! $allApproved || $openIssue || ! $managerApproved) {
+            throw new InvalidTransitionException("{$request->request_number} cannot be completed yet.");
+        }
+
+        $this->assertCanMove($request, RequestStatus::Completed);
+        $request->forceFill([
+            'status' => RequestStatus::Completed,
+            'completed_at' => now(),
+            'current_task_id' => null,
+        ])->save();
     }
 
     private function assertIsTheirDecision(ClearanceRequest $request, User $manager): void
