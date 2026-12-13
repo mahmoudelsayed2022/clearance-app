@@ -58,7 +58,14 @@ class SubmitRequestTest extends TestCase
 
     private function draft(): ClearanceRequest
     {
+        $sales = Department::query()->firstOrCreate(
+            ['code' => 'SALES'],
+            ['name' => 'Sales Department', 'is_active' => true, 'manager_id' => $this->manager->id],
+        );
+
         return ClearanceRequest::factory()->create([
+            'employee_department_id' => $sales->id,
+            'employee_department' => $sales->name,
             'reporting_manager_id' => $this->manager->id,
             'created_by' => $this->hr->id,
         ]);
@@ -184,12 +191,12 @@ class SubmitRequestTest extends TestCase
         $engine->submit($request, $this->hr);
     }
 
-    public function test_only_hr_can_submit(): void
+    public function test_only_hr_and_admins_can_submit(): void
     {
         $this->configure(['IT']);
         $request = $this->draft();
 
-        foreach ([$this->admin, $this->manager, $this->deptUsers['IT']] as $user) {
+        foreach ([$this->manager, $this->deptUsers['IT']] as $user) {
             $this->actingAs($user)->post("/requests/{$request->id}/submit")->assertForbidden();
         }
 
@@ -208,5 +215,39 @@ class SubmitRequestTest extends TestCase
             ->assertSee('Waiting for approval')
             ->assertSeeInOrder(['IT Department', 'Finance Department', 'Human Resources Department'])
             ->assertDontSee('Submit to manager');
+    }
+
+    public function test_submit_routes_to_the_departments_current_manager(): void
+    {
+        $this->configure(['IT']);
+        $request = $this->draft();
+
+        // The department gets a new manager after the draft was saved.
+        $newManager = User::factory()->create()->assignRole(Access::ROLE_MANAGER);
+        Department::where('code', 'SALES')->update(['manager_id' => $newManager->id]);
+
+        $this->actingAs($this->hr)->post("/requests/{$request->id}/submit")->assertSessionHasNoErrors();
+
+        $this->assertSame($newManager->id, $request->fresh()->reporting_manager_id);
+    }
+
+    public function test_submit_is_blocked_when_the_department_has_no_manager(): void
+    {
+        $this->configure(['IT']);
+        $request = $this->draft();
+        Department::where('code', 'SALES')->update(['manager_id' => null]);
+
+        $this->actingAs($this->hr)->post("/requests/{$request->id}/submit")->assertSessionHasErrors('submit');
+        $this->assertSame(RequestStatus::Draft, $request->fresh()->status);
+    }
+
+    public function test_admin_can_submit_too(): void
+    {
+        $this->configure(['IT']);
+        $request = $this->draft();
+
+        $this->actingAs($this->admin)->post("/requests/{$request->id}/submit")->assertSessionHasNoErrors();
+
+        $this->assertSame(RequestStatus::PendingManagerApproval, $request->fresh()->status);
     }
 }

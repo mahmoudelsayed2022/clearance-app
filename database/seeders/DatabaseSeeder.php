@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
 
         if (! app()->isProduction()) {
             $this->call(DemoUsersSeeder::class);
+            $this->call(DemoDepartmentsSeeder::class);
             $this->call(DemoWorkflowSeeder::class);
         }
     }

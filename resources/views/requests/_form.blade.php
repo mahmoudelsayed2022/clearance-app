@@ -80,27 +80,31 @@
                            class="form-control @error('employee_name') is-invalid @enderror" placeholder="Full name" required>
                     @error('employee_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
+                @php($selectedDepartment = (string) old('employee_department_id', $clearanceRequest->employee_department_id))
                 <div class="col-md-6">
-                    <label for="employee_department" class="form-label">Employee department <span class="text-danger">*</span></label>
-                    <input id="employee_department" name="employee_department" value="{{ old('employee_department', $clearanceRequest->employee_department) }}" maxlength="150"
-                           class="form-control @error('employee_department') is-invalid @enderror" placeholder="e.g. Sales" required>
-                    @error('employee_department')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
-                <div class="col-md-6">
-                    <label for="reporting_manager_id" class="form-label">Reporting manager <span class="text-danger">*</span></label>
-                    <select id="reporting_manager_id" name="reporting_manager_id" data-searchable data-placeholder="Search by name or email"
-                            class="form-select @error('reporting_manager_id') is-invalid @enderror" required>
-                        <option value="">Select a manager</option>
-                        @foreach ($managers as $manager)
-                            <option value="{{ $manager->id }}" @selected((string) old('reporting_manager_id', $clearanceRequest->reporting_manager_id) === (string) $manager->id)>
-                                {{ $manager->name }} ({{ $manager->email }})
+                    <label for="employee_department_id" class="form-label">Employee department <span class="text-danger">*</span></label>
+                    <select id="employee_department_id" name="employee_department_id" data-searchable data-placeholder="Search departments"
+                            class="form-select @error('employee_department_id') is-invalid @enderror" required>
+                        <option value="">Select a department</option>
+                        @foreach ($departments as $department)
+                            <option value="{{ $department->id }}" @selected($selectedDepartment === (string) $department->id)
+                                    data-manager="{{ $department->manager?->is_active ? $department->manager->name : '' }}"
+                                    data-manager-email="{{ $department->manager?->is_active ? $department->manager->email : '' }}">
+                                {{ $department->name }} ({{ $department->code }})
                             </option>
                         @endforeach
                     </select>
-                    @error('reporting_manager_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                    @if ($managers->isEmpty())
-                        <div class="form-text text-danger">No active users have the Reporting Manager role yet. Ask the administrator to assign it.</div>
-                    @endif
+                    @error('employee_department_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Reporting manager</label>
+                    <div id="managerPreview" class="manager-preview" aria-live="polite">
+                        <i class="bi bi-person-check"></i>
+                        <div>
+                            <div class="fw-semibold" data-manager-name>—</div>
+                            <div class="small text-body-secondary" data-manager-hint>Set automatically from the department</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -134,3 +138,24 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script type="module">
+    // Show the department's manager as soon as a department is picked.
+    const select = document.getElementById('employee_department_id');
+    const preview = document.getElementById('managerPreview');
+    const update = () => {
+        const option = select.selectedOptions[0];
+        const name = option?.value ? option.dataset.manager : '';
+        const hasDepartment = Boolean(option?.value);
+        preview.querySelector('[data-manager-name]').textContent = name || '—';
+        preview.querySelector('[data-manager-hint]').textContent = !hasDepartment
+            ? 'Set automatically from the department'
+            : (name ? option.dataset.managerEmail : 'This department has no manager yet. Ask the administrator to set one.');
+        preview.classList.toggle('is-set', Boolean(name));
+        preview.classList.toggle('is-missing', hasDepartment && !name);
+    };
+    select.addEventListener('change', update);
+    update();
+</script>
+@endpush

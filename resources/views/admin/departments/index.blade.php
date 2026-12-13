@@ -28,6 +28,14 @@
                         @endif
                     </div>
                     <div class="card-body d-flex flex-column">
+                        <div class="small mb-2">
+                            <i class="bi bi-person-check me-1"></i>
+                            @if ($department->manager)
+                                Manager: <strong>{{ $department->manager->name }}</strong>
+                            @else
+                                <span class="text-danger">No manager set</span>
+                            @endif
+                        </div>
                         <p class="text-body-secondary small flex-grow-1 mb-3">{{ $department->description ?: 'No description.' }}</p>
                         <div class="d-flex align-items-center justify-content-between">
                             <div class="small">

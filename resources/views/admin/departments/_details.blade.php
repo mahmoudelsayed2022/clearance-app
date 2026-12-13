@@ -17,7 +17,19 @@
             <input id="name" name="name" value="{{ old('name', $department->name) }}" maxlength="150" class="form-control @error('name') is-invalid @enderror" placeholder="e.g. IT Department" required>
             @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
-        <div class="col-12">
+        <div class="col-md-6">
+            <label for="manager_id" class="form-label">Department manager</label>
+            <select id="manager_id" name="manager_id" data-searchable data-placeholder="Search managers"
+                    class="form-select @error('manager_id') is-invalid @enderror">
+                <option value="">No manager</option>
+                @foreach ($managers as $manager)
+                    <option value="{{ $manager->id }}" @selected((string) old('manager_id', $department->manager_id) === (string) $manager->id)>{{ $manager->name }} ({{ $manager->email }})</option>
+                @endforeach
+            </select>
+            @error('manager_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+            <div class="form-text">Clearance requests for this department's employees go to this manager first. Only users with the Reporting Manager role are listed.</div>
+        </div>
+        <div class="col-md-6">
             <label for="description" class="form-label">Description</label>
             <textarea id="description" name="description" rows="2" maxlength="500" class="form-control @error('description') is-invalid @enderror">{{ old('description', $department->description) }}</textarea>
             @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror

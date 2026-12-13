@@ -30,7 +30,7 @@ class RoleAccessTest extends TestCase
     public static function roleMenus(): array
     {
         return [
-            'admin' => [Access::ROLE_ADMIN, ['Clearance Requests', 'Users', 'Departments', 'Workflow Configuration', 'Audit Log']],
+            'admin' => [Access::ROLE_ADMIN, ['Clearance Requests', 'New Request', 'Issue Review', 'Users', 'Departments', 'Workflow Configuration', 'Audit Log']],
             'hr' => [Access::ROLE_HR, ['Clearance Requests', 'New Request', 'Issue Review']],
             'manager' => [Access::ROLE_MANAGER, ['Manager Approvals']],
             'department' => [Access::ROLE_DEPARTMENT, ['My Department Tasks']],

@@ -26,10 +26,9 @@ class ClearanceRequest extends Model
         'request_date',
         'employee_code',
         'employee_name',
-        'employee_department',
+        'employee_department_id',
         'clearance_reason',
         'hr_notes',
-        'reporting_manager_id',
     ];
 
     protected function casts(): array
@@ -50,6 +49,12 @@ class ClearanceRequest extends Model
     public function reportingManager(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reporting_manager_id');
+    }
+
+    /** @return BelongsTo<Department, $this> */
+    public function employeeDepartment(): BelongsTo
+    {
+        return $this->belongsTo(Department::class, 'employee_department_id');
     }
 
     /** @return BelongsTo<User, $this> */

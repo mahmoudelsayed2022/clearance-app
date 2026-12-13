@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveDepartmentRequest;
 use App\Models\Department;
+use App\Models\User;
+use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -16,6 +19,7 @@ class DepartmentController extends Controller
     public function index(): View
     {
         $departments = Department::query()
+            ->with('manager:id,name')
             ->withCount([
                 'items',
                 'items as active_items_count' => fn ($q) => $q->where('is_active', true),
@@ -29,7 +33,10 @@ class DepartmentController extends Controller
 
     public function create(): View
     {
-        return view('admin.departments.create', ['department' => new Department(['is_active' => true])]);
+        return view('admin.departments.create', [
+            'department' => new Department(['is_active' => true]),
+            'managers' => $this->managers(),
+        ]);
     }
 
     public function store(SaveDepartmentRequest $request): RedirectResponse
@@ -44,7 +51,7 @@ class DepartmentController extends Controller
     {
         $department->load('items');
 
-        return view('admin.departments.edit', ['department' => $department]);
+        return view('admin.departments.edit', ['department' => $department, 'managers' => $this->managers()]);
     }
 
     public function update(SaveDepartmentRequest $request, Department $department): RedirectResponse
@@ -61,5 +68,13 @@ class DepartmentController extends Controller
         return back()->with('success', $department->is_active
             ? "{$department->name} activated."
             : "{$department->name} deactivated. It will be skipped for new requests.");
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    private function managers(): Collection
+    {
+        return User::query()->active()->role(Access::ROLE_MANAGER)->orderBy('name')->get(['id', 'name', 'email']);
     }
 }

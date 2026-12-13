@@ -130,4 +130,27 @@ class DepartmentManagementTest extends TestCase
         $this->actingAs($hr)->get('/admin/departments')->assertForbidden();
         $this->actingAs($hr)->post("/admin/departments/{$department->id}/items", ['name' => 'X'])->assertForbidden();
     }
+
+    public function test_admin_sets_a_department_manager(): void
+    {
+        $department = Department::factory()->create();
+        $manager = User::factory()->create()->assignRole(Access::ROLE_MANAGER);
+
+        $this->actingAs($this->admin)->put("/admin/departments/{$department->id}", [
+            'code' => $department->code, 'name' => $department->name, 'manager_id' => $manager->id, 'is_active' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame($manager->id, $department->fresh()->manager_id);
+        $this->actingAs($this->admin)->get('/admin/departments')->assertSee($manager->name);
+    }
+
+    public function test_department_manager_must_be_a_reporting_manager(): void
+    {
+        $department = Department::factory()->create();
+        $notManager = User::factory()->create()->assignRole(Access::ROLE_DEPARTMENT);
+
+        $this->actingAs($this->admin)->put("/admin/departments/{$department->id}", [
+            'code' => $department->code, 'name' => $department->name, 'manager_id' => $notManager->id, 'is_active' => '1',
+        ])->assertSessionHasErrors('manager_id');
+    }
 }

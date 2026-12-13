@@ -327,3 +327,20 @@ $sidebar-bg: #14304d;
 .timeline-step.is-review .timeline-dot { background: $warning; border-color: $warning; color: #000; }
 .timeline-step.is-rejected .timeline-dot { background: $danger; border-color: $danger; color: #fff; }
 .timeline-step.is-upcoming { opacity: .8; }
+
+// Read-only reporting manager, filled from the selected department
+.manager-preview {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 42px;
+    padding: .45rem .9rem;
+    border: 1px dashed $input-border-color;
+    border-radius: $border-radius;
+    background: #f7f9fb;
+
+    > i { font-size: 1.3rem; color: $text-muted; }
+
+    &.is-set { border-style: solid; border-color: rgba($primary, .45); background: rgba($primary, .05); > i { color: $primary; } }
+    &.is-missing { border-style: solid; border-color: rgba($danger, .5); background: rgba($danger, .05); > i { color: $danger; } }
+}

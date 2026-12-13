@@ -4,6 +4,7 @@ namespace Tests\Feature\Requests;
 
 use App\Enums\RequestStatus;
 use App\Models\ClearanceRequest;
+use App\Models\Department;
 use App\Models\User;
 use App\Support\Access;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,12 +18,15 @@ class ClearanceRequestDraftTest extends TestCase
 
     private User $manager;
 
+    private Department $sales;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->hr = $this->userWithRoles(Access::ROLE_HR);
         $this->manager = User::factory()->create()->assignRole(Access::ROLE_MANAGER);
+        $this->sales = Department::factory()->create(['code' => 'SALES', 'name' => 'Sales Department', 'manager_id' => $this->manager->id]);
     }
 
     /** @return array<string, mixed> */
@@ -32,9 +36,8 @@ class ClearanceRequestDraftTest extends TestCase
             'request_date' => now()->toDateString(),
             'employee_code' => 'EMP-1001',
             'employee_name' => 'Ahmed Saleh',
-            'employee_department' => 'Sales',
+            'employee_department_id' => $this->sales->id,
             'clearance_reason' => 'resignation',
-            'reporting_manager_id' => $this->manager->id,
             'hr_notes' => 'Last working day is the 31st.',
         ], $overrides);
     }
@@ -44,6 +47,7 @@ class ClearanceRequestDraftTest extends TestCase
         $this->actingAs($this->hr)->get('/requests/create')
             ->assertOk()
             ->assertSee('New Clearance Request')
+            ->assertSee('Sales Department')
             ->assertSee($this->manager->name);
     }
 
@@ -58,6 +62,9 @@ class ClearanceRequestDraftTest extends TestCase
         $this->assertSame(RequestStatus::Draft, $request->status);
         $this->assertSame($this->hr->id, $request->created_by);
         $this->assertSame('Ahmed Saleh', $request->employee_name);
+        $this->assertSame($this->sales->id, $request->employee_department_id);
+        $this->assertSame('Sales Department', $request->employee_department);
+        $this->assertSame($this->manager->id, $request->reporting_manager_id, 'manager comes from the department');
     }
 
     public function test_request_numbers_increase_one_by_one(): void
@@ -75,7 +82,7 @@ class ClearanceRequestDraftTest extends TestCase
     {
         $this->actingAs($this->hr)
             ->post('/requests', [])
-            ->assertSessionHasErrors(['request_date', 'employee_code', 'employee_name', 'employee_department', 'clearance_reason', 'reporting_manager_id']);
+            ->assertSessionHasErrors(['request_date', 'employee_code', 'employee_name', 'employee_department_id', 'clearance_reason']);
 
         $this->assertSame(0, ClearanceRequest::count());
     }
@@ -94,27 +101,54 @@ class ClearanceRequestDraftTest extends TestCase
             ->assertSessionHasErrors('request_date');
     }
 
-    public function test_reporting_manager_must_have_the_manager_role(): void
+    public function test_department_without_a_manager_is_rejected(): void
     {
-        $notAManager = User::factory()->create()->assignRole(Access::ROLE_DEPARTMENT);
+        $noManager = Department::factory()->create(['manager_id' => null]);
 
         $this->actingAs($this->hr)
-            ->post('/requests', $this->validData(['reporting_manager_id' => $notAManager->id]))
-            ->assertSessionHasErrors('reporting_manager_id');
+            ->post('/requests', $this->validData(['employee_department_id' => $noManager->id]))
+            ->assertSessionHasErrors('employee_department_id');
     }
 
-    public function test_reporting_manager_must_be_active(): void
+    public function test_department_whose_manager_is_inactive_is_rejected(): void
     {
-        $inactive = User::factory()->inactive()->create()->assignRole(Access::ROLE_MANAGER);
+        $this->manager->update(['is_active' => false]);
 
         $this->actingAs($this->hr)
-            ->post('/requests', $this->validData(['reporting_manager_id' => $inactive->id]))
-            ->assertSessionHasErrors('reporting_manager_id');
+            ->post('/requests', $this->validData())
+            ->assertSessionHasErrors('employee_department_id');
     }
 
-    public function test_only_hr_can_create_requests(): void
+    public function test_inactive_department_cannot_be_chosen(): void
     {
-        foreach ([Access::ROLE_ADMIN, Access::ROLE_MANAGER, Access::ROLE_DEPARTMENT] as $role) {
+        $this->sales->update(['is_active' => false]);
+
+        $this->actingAs($this->hr)
+            ->post('/requests', $this->validData())
+            ->assertSessionHasErrors('employee_department_id');
+    }
+
+    public function test_reporting_manager_cannot_be_chosen_by_hand(): void
+    {
+        $other = User::factory()->create()->assignRole(Access::ROLE_MANAGER);
+
+        $this->actingAs($this->hr)->post('/requests', $this->validData(['reporting_manager_id' => $other->id]));
+
+        $this->assertSame($this->manager->id, ClearanceRequest::firstOrFail()->reporting_manager_id);
+    }
+
+    public function test_admin_can_create_a_request_too(): void
+    {
+        $admin = User::factory()->create()->assignRole(Access::ROLE_ADMIN);
+
+        $this->actingAs($admin)->post('/requests', $this->validData())->assertRedirect();
+
+        $this->assertSame($admin->id, ClearanceRequest::firstOrFail()->created_by);
+    }
+
+    public function test_only_hr_and_admins_can_create_requests(): void
+    {
+        foreach ([Access::ROLE_MANAGER, Access::ROLE_DEPARTMENT] as $role) {
             $user = User::factory()->create()->assignRole($role);
 
             $this->actingAs($user)->get('/requests/create')->assertForbidden();

@@ -19,6 +19,7 @@ class DemoUsersSeeder extends Seeder
             ['admin@example.com', 'System Administrator', [Access::ROLE_ADMIN]],
             ['hr@example.com', 'Huda HR', [Access::ROLE_HR]],
             ['manager@example.com', 'Mohammed Manager', [Access::ROLE_MANAGER]],
+            ['sales.manager@example.com', 'Saad Sales Manager', [Access::ROLE_MANAGER]],
             ['it@example.com', 'Ibrahim IT', [Access::ROLE_DEPARTMENT]],
             ['finance@example.com', 'Fatima Finance', [Access::ROLE_DEPARTMENT]],
             ['hr.dept@example.com', 'Hassan HR Department', [Access::ROLE_DEPARTMENT]],

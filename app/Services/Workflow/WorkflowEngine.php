@@ -34,12 +34,23 @@ class WorkflowEngine
             $locked = $this->lock($request);
             $this->assertCanMove($locked, RequestStatus::PendingManagerApproval);
 
-            $manager = $locked->reportingManager;
-            if (! $manager || ! $manager->is_active || ! $manager->hasRole(Access::ROLE_MANAGER)) {
+            // Route to the department's manager as it stands now (it may have changed since the draft was saved).
+            $department = $locked->employeeDepartment;
+            if (! $department) {
                 throw ValidationException::withMessages([
-                    'submit' => ['The reporting manager is no longer an active Reporting Manager. Edit the draft and choose another manager.'],
+                    'submit' => ['Edit the draft and choose the employee\'s department from the list.'],
                 ]);
             }
+
+            $manager = $department->manager;
+            if (! $manager || ! $manager->is_active || ! $manager->hasRole(Access::ROLE_MANAGER)) {
+                throw ValidationException::withMessages([
+                    'submit' => ["{$department->name} has no active manager. Ask the administrator to set one under Departments."],
+                ]);
+            }
+
+            $locked->reporting_manager_id = $manager->id;
+            $locked->employee_department = $department->name;
 
             $config = WorkflowConfiguration::current();
             $problems = $this->validator->problems($config);

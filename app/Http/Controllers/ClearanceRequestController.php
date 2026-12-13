@@ -6,12 +6,11 @@ use App\Enums\ClearanceReason;
 use App\Enums\RequestStatus;
 use App\Http\Requests\SaveClearanceRequestRequest;
 use App\Models\ClearanceRequest;
-use App\Models\User;
+use App\Models\Department;
 use App\Models\WorkflowConfiguration;
 use App\Services\ClearanceRequestService;
 use App\Services\Workflow\WorkflowConfigValidator;
 use App\Services\Workflow\WorkflowEngine;
-use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -98,6 +97,8 @@ class ClearanceRequestController extends Controller
 
         $engine->submit($request, request()->user());
 
+        $request->refresh()->load('reportingManager');
+
         return redirect()->route('requests.show', $request)
             ->with('success', "{$request->request_number} submitted to {$request->reportingManager->name} for approval.");
     }
@@ -131,16 +132,16 @@ class ClearanceRequestController extends Controller
     }
 
     /**
-     * @return array{managers: Collection<int, User>, reasons: array<int, ClearanceReason>}
+     * @return array{departments: Collection<int, Department>, reasons: array<int, ClearanceReason>}
      */
     private function formOptions(): array
     {
         return [
-            'managers' => User::query()
+            'departments' => Department::query()
                 ->active()
-                ->role(Access::ROLE_MANAGER)
+                ->with('manager:id,name,email,is_active')
                 ->orderBy('name')
-                ->get(['id', 'name', 'email', 'job_title']),
+                ->get(['id', 'code', 'name', 'manager_id']),
             'reasons' => ClearanceReason::cases(),
         ];
     }

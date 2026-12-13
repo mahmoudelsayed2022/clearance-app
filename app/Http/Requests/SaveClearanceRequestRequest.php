@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\ClearanceReason;
-use App\Models\User;
+use App\Models\Department;
 use App\Support\Access;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -29,23 +29,26 @@ class SaveClearanceRequestRequest extends FormRequest
             'request_date' => ['required', 'date', 'before_or_equal:today'],
             'employee_code' => ['required', 'string', 'max:50'],
             'employee_name' => ['required', 'string', 'max:150'],
-            'employee_department' => ['required', 'string', 'max:150'],
-            'clearance_reason' => ['required', Rule::enum(ClearanceReason::class)],
-            'reporting_manager_id' => [
+            'employee_department_id' => [
                 'required',
                 'integer',
                 function (string $attribute, mixed $value, Closure $fail) {
-                    $isManager = User::query()
-                        ->active()
-                        ->role(Access::ROLE_MANAGER)
-                        ->whereKey($value)
-                        ->exists();
+                    $department = Department::query()->active()->with('manager')->find($value);
 
-                    if (! $isManager) {
-                        $fail('Choose an active user with the Reporting Manager role.');
+                    if (! $department) {
+                        $fail('Choose an active department from the list.');
+
+                        return;
+                    }
+
+                    $manager = $department->manager;
+
+                    if (! $manager || ! $manager->is_active || ! $manager->hasRole(Access::ROLE_MANAGER)) {
+                        $fail("{$department->name} has no active manager. Ask the administrator to set one under Departments.");
                     }
                 },
             ],
+            'clearance_reason' => ['required', Rule::enum(ClearanceReason::class)],
             'hr_notes' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -57,7 +60,7 @@ class SaveClearanceRequestRequest extends FormRequest
     {
         return [
             'employee_code' => 'employee ID',
-            'reporting_manager_id' => 'reporting manager',
+            'employee_department_id' => 'employee department',
             'hr_notes' => 'notes',
         ];
     }
@@ -67,7 +70,6 @@ class SaveClearanceRequestRequest extends FormRequest
         $this->merge([
             'employee_code' => is_string($this->employee_code) ? trim($this->employee_code) : $this->employee_code,
             'employee_name' => is_string($this->employee_name) ? trim($this->employee_name) : $this->employee_name,
-            'employee_department' => is_string($this->employee_department) ? trim($this->employee_department) : $this->employee_department,
         ]);
     }
 }

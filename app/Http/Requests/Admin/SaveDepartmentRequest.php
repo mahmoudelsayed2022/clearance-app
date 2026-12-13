@@ -3,6 +3,9 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Department;
+use App\Models\User;
+use App\Support\Access;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -25,6 +28,17 @@ class SaveDepartmentRequest extends FormRequest
             'code' => ['required', 'string', 'max:30', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('departments', 'code')->ignore($department)],
             'name' => ['required', 'string', 'max:150', Rule::unique('departments', 'name')->ignore($department)],
             'description' => ['nullable', 'string', 'max:500'],
+            'manager_id' => [
+                'nullable',
+                'integer',
+                function (string $attribute, mixed $value, Closure $fail) {
+                    $ok = User::query()->active()->role(Access::ROLE_MANAGER)->whereKey($value)->exists();
+
+                    if (! $ok) {
+                        $fail('Choose an active user with the Reporting Manager role.');
+                    }
+                },
+            ],
             'is_active' => ['boolean'],
         ];
     }
@@ -42,6 +56,7 @@ class SaveDepartmentRequest extends FormRequest
         $this->merge([
             'code' => strtoupper(trim((string) $this->code)),
             'is_active' => $this->boolean('is_active'),
+            'manager_id' => $this->filled('manager_id') ? $this->manager_id : null,
         ]);
     }
 }

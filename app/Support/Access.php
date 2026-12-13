@@ -53,9 +53,11 @@ final class Access
     public static function rolePermissions(): array
     {
         return [
+            // The administrator can do everything HR can, plus all configuration.
             self::ROLE_ADMIN => [
                 'users.manage', 'roles.manage', 'departments.manage', 'items.manage',
                 'workflow.configure', 'audit.view', 'requests.view_all', 'dashboard.view',
+                'requests.create', 'requests.submit', 'requests.cancel', 'issues.review',
             ],
             self::ROLE_HR => [
                 'requests.view_all', 'requests.create', 'requests.submit', 'requests.cancel',
