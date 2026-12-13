@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +14,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'employee_no', 'email', 'job_title', 'password', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
@@ -59,5 +60,11 @@ class User extends Authenticatable
                 ->orWhere('email', 'like', $like)
                 ->orWhere('employee_no', 'like', $like);
         });
+    }
+
+    /** Language for e-mails sent to this user. */
+    public function preferredLocale(): string
+    {
+        return $this->locale ?? config('app.locale');
     }
 }

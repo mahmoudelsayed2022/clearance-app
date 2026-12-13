@@ -37,10 +37,10 @@ class ManagerDecisionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'handover.required_if' => 'Choose whether the employee has completed the handover.',
+            'handover.required_if' => __('Choose whether the employee has completed the handover.'),
             'comment.required' => $this->input('decision') === 'reject'
-                ? 'Explain why you are rejecting the request.'
-                : 'Explain what is missing from the handover.',
+                ? __('Explain why you are rejecting the request.')
+                : __('Explain what is missing from the handover.'),
         ];
     }
 

@@ -22,7 +22,7 @@ class EnsureUserIsActive
             $request->session()->regenerateToken();
 
             return redirect()->route('login')
-                ->withErrors(['email' => 'This account has been deactivated. Contact the system administrator.']);
+                ->withErrors(['email' => __('This account has been deactivated. Contact the system administrator.')]);
         }
 
         return $next($request);

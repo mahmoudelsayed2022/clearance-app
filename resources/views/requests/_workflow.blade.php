@@ -13,12 +13,12 @@
     <div class="card-header form-section-header">
         <span class="form-section-step"><i class="bi bi-diagram-3"></i></span>
         <div>
-            <div class="fw-semibold">Workflow</div>
+            <div class="fw-semibold">{{ __('Workflow') }}</div>
             <div class="small text-body-secondary">
                 @if ($clearanceRequest->isDraft())
-                    The departments are fixed when the request is submitted
+                    {{ __('The departments are fixed when the request is submitted') }}
                 @else
-                    Fixed at submission (workflow v{{ $clearanceRequest->workflowConfiguration?->version }}). Later changes to the workflow do not affect this request.
+                    {{ __('Fixed at submission (workflow v:version). Later changes to the workflow do not affect this request.', ['version' => $clearanceRequest->workflowConfiguration?->version]) }}
                 @endif
             </div>
         </div>
@@ -28,12 +28,12 @@
             <li class="timeline-step is-done">
                 <span class="timeline-dot"><i class="bi bi-check-lg"></i></span>
                 <div>
-                    <div class="fw-semibold">HR request</div>
+                    <div class="fw-semibold">{{ __('HR request') }}</div>
                     <div class="small text-body-secondary">
                         @if ($clearanceRequest->submitted_at)
-                            Submitted by {{ $clearanceRequest->submitter?->name }} · {{ $clearanceRequest->submitted_at->format('d M Y H:i') }}
+                            {{ __('Submitted by :name', ['name' => $clearanceRequest->submitter?->name]) }} · {{ $clearanceRequest->submitted_at->translatedFormat('d M Y H:i') }}
                         @else
-                            Draft created by {{ $clearanceRequest->creator?->name }}
+                            {{ __('Draft created by :name', ['name' => $clearanceRequest->creator?->name]) }}
                         @endif
                     </div>
                 </div>
@@ -44,11 +44,11 @@
                     @if ($managerState === 'done')<i class="bi bi-check-lg"></i>@elseif ($managerState === 'rejected')<i class="bi bi-x-lg"></i>@else<i class="bi bi-person-check"></i>@endif
                 </span>
                 <div>
-                    <div class="fw-semibold">Manager approval</div>
+                    <div class="fw-semibold">{{ __('Manager approval') }}</div>
                     <div class="small text-body-secondary">
                         {{ $clearanceRequest->reportingManager?->name }}
-                        @if ($managerState === 'current') · <span class="text-warning-emphasis fw-semibold">Waiting for approval</span>@endif
-                        @if ($clearanceRequest->manager_decided_at) · {{ $clearanceRequest->manager_decision === 'approved' ? 'Approved' : 'Rejected' }} {{ $clearanceRequest->manager_decided_at->format('d M Y H:i') }}@endif
+                        @if ($managerState === 'current') · <span class="text-warning-emphasis fw-semibold">{{ __('Waiting for approval') }}</span>@endif
+                        @if ($clearanceRequest->manager_decided_at) · {{ $clearanceRequest->manager_decision === 'approved' ? __('Approved') : __('Rejected') }} {{ $clearanceRequest->manager_decided_at->translatedFormat('d M Y H:i') }}@endif
                     </div>
                 </div>
             </li>
@@ -66,21 +66,21 @@
                     <div class="flex-grow-1">
                         <div class="d-flex flex-wrap justify-content-between gap-2">
                             <div class="fw-semibold">
-                                @can('view', $task)<a href="{{ route('tasks.show', $task) }}" class="text-decoration-none">{{ $task->department_name }}</a>@else{{ $task->department_name }}@endcan
+                                @can('view', $task)<a href="{{ route('tasks.show', $task) }}" class="text-decoration-none">{{ $task->department_label }}</a>@else{{ $task->department_label }}@endcan
                             </div>
                             <x-status-badge :status="$task->status" />
                         </div>
                         <div class="small text-body-secondary">
                             <i class="bi bi-people me-1"></i>{{ $task->assignees->pluck('name')->join(', ') }}
                             · {{ $task->approval_mode->label() }}
-                            · {{ $task->items->count() }} item{{ $task->items->count() === 1 ? '' : 's' }}
+                            · {{ trans_choice(':count item|:count items', $task->items->count()) }}
                         </div>
                         @if ($task->completed_at)
-                            <div class="small text-success-emphasis"><i class="bi bi-check2 me-1"></i>Cleared by {{ $task->completer?->name }} · {{ $task->completed_at->format('d M Y H:i') }}</div>
+                            <div class="small text-success-emphasis"><i class="bi bi-check2 me-1"></i>{{ __('Cleared by :name', ['name' => $task->completer?->name]) }} · {{ $task->completed_at->translatedFormat('d M Y H:i') }}</div>
                         @elseif ($task->status === \App\Enums\TaskStatus::PendingHrReview)
-                            <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1"></i>Issue reported · waiting for HR review</div>
+                            <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1"></i>{{ __('Issue reported · waiting for HR review') }}</div>
                         @elseif ($task->status === \App\Enums\TaskStatus::ReturnedToDepartment)
-                            <div class="small text-danger-emphasis"><i class="bi bi-arrow-return-left me-1"></i>Returned by HR for correction</div>
+                            <div class="small text-danger-emphasis"><i class="bi bi-arrow-return-left me-1"></i>{{ __('Returned by HR for correction') }}</div>
                         @endif
                     </div>
                 </li>
@@ -90,8 +90,8 @@
                 <li class="timeline-step is-upcoming">
                     <span class="timeline-dot"><i class="bi bi-three-dots"></i></span>
                     <div>
-                        <div class="fw-semibold">Department clearance</div>
-                        <div class="small text-body-secondary">Each department in the active workflow, one at a time</div>
+                        <div class="fw-semibold">{{ __('Department clearance') }}</div>
+                        <div class="small text-body-secondary">{{ __('Each department in the active workflow, one at a time') }}</div>
                     </div>
                 </li>
             @endif
@@ -99,12 +99,12 @@
             <li @class(['timeline-step', 'is-done' => $status === \App\Enums\RequestStatus::Completed, 'is-upcoming' => $status !== \App\Enums\RequestStatus::Completed])>
                 <span class="timeline-dot"><i class="bi bi-flag"></i></span>
                 <div>
-                    <div class="fw-semibold">Completed automatically</div>
+                    <div class="fw-semibold">{{ __('Completed automatically') }}</div>
                     <div class="small text-body-secondary">
                         @if ($clearanceRequest->completed_at)
-                            Completed {{ $clearanceRequest->completed_at->format('d M Y H:i') }}
+                            {{ __('Completed') }} {{ $clearanceRequest->completed_at->translatedFormat('d M Y H:i') }}
                         @else
-                            When every department has cleared the request
+                            {{ __('When every department has cleared the request') }}
                         @endif
                     </div>
                 </div>

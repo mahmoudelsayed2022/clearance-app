@@ -28,7 +28,7 @@ class DepartmentItemController extends Controller
         $this->audit->log('item.created', "Added item \"{$item->name}\" to {$department->name}", $item,
             new: $item->only(['name', 'is_mandatory', 'is_active', 'sort_order']), department: $department);
 
-        return back()->with('success', "Item \"{$item->name}\" added.");
+        return back()->with('success', __('Item ":item" added.', ['item' => $item->label]));
     }
 
     public function update(SaveDepartmentItemRequest $request, Department $department, DepartmentClearanceItem $item): RedirectResponse
@@ -40,7 +40,7 @@ class DepartmentItemController extends Controller
             $this->audit->log('item.updated', "Updated item \"{$item->name}\" in {$department->name}", $item, $old, $new, department: $department);
         }
 
-        return back()->with('success', "Item \"{$item->name}\" saved.");
+        return back()->with('success', __('Item ":item" saved.', ['item' => $item->label]));
     }
 
     public function toggleActive(Department $department, DepartmentClearanceItem $item): RedirectResponse
@@ -51,7 +51,7 @@ class DepartmentItemController extends Controller
             ($item->is_active ? 'Activated' : 'Deactivated')." item \"{$item->name}\" in {$department->name}", $item,
             ['is_active' => ! $item->is_active], ['is_active' => $item->is_active], department: $department);
 
-        return back()->with('success', $item->is_active ? "\"{$item->name}\" activated." : "\"{$item->name}\" deactivated.");
+        return back()->with('success', $item->is_active ? __('":item" activated.', ['item' => $item->label]) : __('":item" deactivated.', ['item' => $item->label]));
     }
 
     /**
@@ -78,7 +78,7 @@ class DepartmentItemController extends Controller
                 old: ['order' => $before], new: ['order' => $department->items()->pluck('name')->all()], department: $department);
         });
 
-        return response()->json(['message' => 'Order saved.']);
+        return response()->json(['message' => __('Order saved.')]);
     }
 
     private function ensureBelongs(Department $department, DepartmentClearanceItem $item): void

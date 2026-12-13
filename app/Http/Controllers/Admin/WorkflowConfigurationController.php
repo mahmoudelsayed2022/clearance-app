@@ -57,6 +57,6 @@ class WorkflowConfigurationController extends Controller
         $config = $this->service->saveNewVersion($request->steps(), $request->user(), $request->validated('notes'));
 
         return redirect()->route('admin.workflow.index')
-            ->with('success', "Workflow saved as version {$config->version}. New requests will follow it; existing requests keep their own copy.");
+            ->with('success', __('Workflow saved as version :version. New requests will follow it; existing requests keep their own copy.', ['version' => $config->version]));
     }
 }

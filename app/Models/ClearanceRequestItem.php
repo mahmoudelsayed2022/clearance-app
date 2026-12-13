@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Localized;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -40,5 +41,11 @@ class ClearanceRequestItem extends Model
         $responses = $this->relationLoaded('responses') ? $this->responses : $this->responses()->get();
 
         return $cycle === null ? $responses->last() : $responses->firstWhere('cycle', $cycle);
+    }
+
+    /** Name in the interface language (Arabic when entered). */
+    public function getLabelAttribute(): ?string
+    {
+        return Localized::pick($this->attributes['name'] ?? null, $this->attributes['name_ar'] ?? null);
     }
 }

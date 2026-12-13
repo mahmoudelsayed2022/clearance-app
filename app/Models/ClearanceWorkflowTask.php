@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ApprovalMode;
 use App\Enums\TaskStatus;
+use App\Support\Localized;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -73,5 +74,11 @@ class ClearanceWorkflowTask extends Model
     public function completer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'completed_by');
+    }
+
+    /** Department name in the interface language. */
+    public function getDepartmentLabelAttribute(): ?string
+    {
+        return Localized::pick($this->attributes['department_name'] ?? null, $this->attributes['department_name_ar'] ?? null);
     }
 }

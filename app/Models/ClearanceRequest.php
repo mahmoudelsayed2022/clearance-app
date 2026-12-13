@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ClearanceReason;
 use App\Enums\RequestStatus;
 use App\Enums\TaskStatus;
+use App\Support\Localized;
 use Database\Factories\ClearanceRequestFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -192,5 +193,11 @@ class ClearanceRequest extends Model
                 ->orWhere('employee_code', 'like', $like)
                 ->orWhere('employee_name', 'like', $like);
         });
+    }
+
+    /** Employee department in the interface language. */
+    public function getEmployeeDepartmentLabelAttribute(): ?string
+    {
+        return Localized::pick($this->attributes['employee_department'] ?? null, $this->attributes['employee_department_ar'] ?? null);
     }
 }

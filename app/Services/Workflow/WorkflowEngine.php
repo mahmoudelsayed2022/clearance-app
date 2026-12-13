@@ -52,19 +52,20 @@ class WorkflowEngine
             $department = $locked->employeeDepartment;
             if (! $department) {
                 throw ValidationException::withMessages([
-                    'submit' => ['Edit the draft and choose the employee\'s department from the list.'],
+                    'submit' => [__('Edit the draft and choose the employee department from the list.')],
                 ]);
             }
 
             $manager = $department->manager;
             if (! $manager || ! $manager->is_active || ! $manager->hasRole(Access::ROLE_MANAGER)) {
                 throw ValidationException::withMessages([
-                    'submit' => ["{$department->name} has no active manager. Ask the administrator to set one under Departments."],
+                    'submit' => [__(':department has no active manager. Ask the administrator to set one under Departments.', ['department' => $department->label])],
                 ]);
             }
 
             $locked->reporting_manager_id = $manager->id;
             $locked->employee_department = $department->name;
+            $locked->employee_department_ar = $department->name_ar;
 
             $config = WorkflowConfiguration::current();
             $problems = $this->validator->problems($config);
@@ -172,21 +173,21 @@ class WorkflowEngine
             if (! $task->isOpenForDepartment()) {
                 $by = $task->submitter?->name;
                 throw new InvalidTransitionException(
-                    $by ? "{$task->department_name} clearance was already submitted by {$by} at {$task->submitted_at?->format('d M Y H:i')}."
-                        : "It is not {$task->department_name}'s turn on {$request->request_number}."
+                    $by ? __(':department clearance was already submitted by :name at :date.', ['department' => $task->department_label, 'name' => $by, 'date' => $task->submitted_at?->translatedFormat('d M Y H:i')])
+                        : __('It is not the turn of :department on :number.', ['department' => $task->department_label, 'number' => $request->request_number])
                 );
             }
 
             if ($request->status !== RequestStatus::InDepartmentClearance || $request->current_task_id !== $task->id) {
-                throw new InvalidTransitionException("It is not {$task->department_name}'s turn on {$request->request_number}.");
+                throw new InvalidTransitionException(__('It is not the turn of :department on :number.', ['department' => $task->department_label, 'number' => $request->request_number]));
             }
 
             if ($task->cycle !== $cycle) {
-                throw new InvalidTransitionException('This form is out of date because the task was updated. Open it again.');
+                throw new InvalidTransitionException(__('This form is out of date because the task was updated. Open it again.'));
             }
 
             if (! $task->isAssignedTo($user)) {
-                throw new InvalidTransitionException("You are not assigned to {$task->department_name} on this request.");
+                throw new InvalidTransitionException(__('You are not assigned to :department on this request.', ['department' => $task->department_label]));
             }
 
             $items = $task->items()->get()->keyBy('id');
@@ -385,7 +386,7 @@ class WorkflowEngine
         $task = ClearanceWorkflowTask::query()->whereKey($review->clearance_workflow_task_id)->lockForUpdate()->firstOrFail();
 
         if (! $review->isOpen() || $task->status !== TaskStatus::PendingHrReview || $request->status !== RequestStatus::PendingHrReview) {
-            throw new InvalidTransitionException("This issue on {$request->request_number} was already decided.");
+            throw new InvalidTransitionException(__('This issue on :number was already decided.', ['number' => $request->request_number]));
         }
 
         return [$request, $review, $task];
@@ -418,9 +419,9 @@ class WorkflowEngine
             $status = ItemStatus::tryFrom((string) ($answer['status'] ?? ''));
 
             if (! $status || $status === ItemStatus::Pending) {
-                $errors["items.{$item->id}.status"] = "Choose a status for \"{$item->name}\".";
+                $errors["items.{$item->id}.status"] = __('Choose a status for ":item".', ['item' => $item->label]);
             } elseif ($status === ItemStatus::IssueFound && blank($answer['note'] ?? null)) {
-                $errors["items.{$item->id}.note"] = "Explain the issue for \"{$item->name}\".";
+                $errors["items.{$item->id}.note"] = __('Explain the issue for ":item".', ['item' => $item->label]);
             }
         }
 
@@ -440,7 +441,7 @@ class WorkflowEngine
 
         $busy = $tasks->first(fn ($t) => in_array($t->status, [TaskStatus::InProgress, TaskStatus::PendingHrReview, TaskStatus::ReturnedToDepartment], true));
         if ($busy) {
-            throw new InvalidTransitionException("{$busy->department_name} is still working on {$request->request_number}.");
+            throw new InvalidTransitionException(__(':department is still working on :number.', ['department' => $busy->department_label, 'number' => $request->request_number]));
         }
 
         $next = $tasks->where('status', TaskStatus::Pending)->sortBy('sequence')->first();
@@ -474,7 +475,7 @@ class WorkflowEngine
         $managerApproved = $request->manager_decision === 'approved';
 
         if (! $allApproved || $openIssue || ! $managerApproved) {
-            throw new InvalidTransitionException("{$request->request_number} cannot be completed yet.");
+            throw new InvalidTransitionException(__(':number cannot be completed yet.', ['number' => $request->request_number]));
         }
 
         $before = $request->status;
@@ -495,7 +496,7 @@ class WorkflowEngine
     private function assertIsTheirDecision(ClearanceRequest $request, User $manager): void
     {
         if ($request->reporting_manager_id !== $manager->id) {
-            throw new InvalidTransitionException("{$request->request_number} is waiting for another manager.");
+            throw new InvalidTransitionException(__(':number is waiting for another manager.', ['number' => $request->request_number]));
         }
     }
 
@@ -511,6 +512,7 @@ class WorkflowEngine
             $task = $request->tasks()->create([
                 'department_id' => $step->department_id,
                 'department_name' => $step->department->name,
+                'department_name_ar' => $step->department->name_ar,
                 'sequence' => ++$sequence,
                 'approval_mode' => $step->approval_mode,
                 'status' => TaskStatus::Pending,
@@ -523,6 +525,7 @@ class WorkflowEngine
                     'clearance_request_id' => $request->id,
                     'source_item_id' => $item->id,
                     'name' => $item->name,
+                    'name_ar' => $item->name_ar,
                     'is_mandatory' => $item->is_mandatory,
                     'sort_order' => $item->sort_order,
                 ]);
@@ -539,7 +542,7 @@ class WorkflowEngine
     {
         if (! $request->status->canTransitionTo($next)) {
             throw new InvalidTransitionException(
-                "Request {$request->request_number} is {$request->status->label()} and cannot move to {$next->label()}."
+                __('Request :number is :status and cannot move to :next.', ['number' => $request->request_number, 'status' => $request->status->label(), 'next' => $next->label()])
             );
         }
     }

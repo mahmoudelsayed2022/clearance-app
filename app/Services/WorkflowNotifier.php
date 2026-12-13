@@ -24,8 +24,9 @@ class WorkflowNotifier
     {
         $this->send($request->reportingManager, new WorkflowNotification(
             'approval_needed',
-            "Approval needed: {$request->request_number}",
-            "The clearance request for {$request->employee_name} is waiting for your approval as reporting manager.",
+            'Approval needed: :number',
+            'The clearance request for :employee is waiting for your approval as reporting manager.',
+            $this->params($request),
             route('requests.show', $request).'#decision',
             'Review and approve',
             $request,
@@ -36,8 +37,9 @@ class WorkflowNotifier
     {
         $this->send($request->creator, new WorkflowNotification(
             'manager_rejected',
-            "Rejected by manager: {$request->request_number}",
-            "{$request->reportingManager?->name} rejected the clearance request for {$request->employee_name}. Reason: {$request->manager_comment}",
+            'Rejected by manager: :number',
+            ':manager rejected the clearance request for :employee. Reason: :reason',
+            $this->params($request, ['manager' => $request->reportingManager?->name, 'reason' => $request->manager_comment]),
             route('requests.show', $request),
             'Open the request',
             $request,
@@ -51,8 +53,9 @@ class WorkflowNotifier
 
         $this->send($this->pendingAssignees($task), new WorkflowNotification(
             'task_ready',
-            "Clearance needed from {$task->department_name}: {$request->request_number}",
-            "It is now {$task->department_name}'s turn to clear the custody items of {$request->employee_name}.",
+            'Clearance needed from :department: :number',
+            'It is now the turn of :department to clear the custody items of :employee.',
+            $this->params($request, ['department' => $task->department_name, 'department_ar' => $task->department_name_ar]),
             route('tasks.show', $task),
             'Clear the items',
             $request,
@@ -66,8 +69,9 @@ class WorkflowNotifier
 
         $this->send($this->usersWithPermission('issues.review'), new WorkflowNotification(
             'issue_raised',
-            "Issue to review: {$request->request_number}",
-            "{$task->department_name} reported Issue Found for {$request->employee_name}. The clearance is paused until HR resolves it or returns it.",
+            'Issue to review: :number',
+            ':department reported Issue Found for :employee. The clearance is paused until HR resolves it or returns it.',
+            $this->params($request, ['department' => $task->department_name, 'department_ar' => $task->department_name_ar]),
             route('issues.show', $review),
             'Review the issue',
             $request,
@@ -81,8 +85,9 @@ class WorkflowNotifier
 
         $this->send($this->pendingAssignees($task), new WorkflowNotification(
             'issue_returned',
-            "Returned for correction: {$request->request_number}",
-            "HR returned {$task->department_name}'s clearance for {$request->employee_name}. HR's note: {$review->hr_comment}",
+            'Returned for correction: :number',
+            'HR returned the :department clearance for :employee. HR note: :note',
+            $this->params($request, ['department' => $task->department_name, 'department_ar' => $task->department_name_ar, 'note' => $review->hr_comment]),
             route('tasks.show', $task),
             'Correct and resubmit',
             $request,
@@ -95,8 +100,9 @@ class WorkflowNotifier
 
         $this->send($recipients, new WorkflowNotification(
             'completed',
-            "Clearance completed: {$request->request_number}",
-            "Every department has cleared {$request->employee_name}. The clearance report is ready to print.",
+            'Clearance completed: :number',
+            'Every department has cleared :employee. The clearance report is ready to print.',
+            $this->params($request),
             route('requests.print', $request),
             'Open the clearance report',
             $request,
@@ -116,8 +122,9 @@ class WorkflowNotifier
 
         $this->send($recipients, new WorkflowNotification(
             'cancelled',
-            "Request cancelled: {$request->request_number}",
-            "The clearance request for {$request->employee_name} was cancelled. Reason: {$request->cancel_reason}. No action is needed from you.",
+            'Request cancelled: :number',
+            'The clearance request for :employee was cancelled. Reason: :reason. No action is needed from you.',
+            $this->params($request, ['reason' => $request->cancel_reason]),
             route('requests.show', $request),
             'View the request',
             $request,
@@ -138,6 +145,15 @@ class WorkflowNotifier
     /**
      * @return Collection<int, User>
      */
+    /**
+     * @param  array<string, string|null>  $extra
+     * @return array<string, string|null>
+     */
+    private function params(ClearanceRequest $request, array $extra = []): array
+    {
+        return ['number' => $request->request_number, 'employee' => $request->employee_name] + $extra;
+    }
+
     private function usersWithPermission(string $permission): Collection
     {
         return User::query()->active()->permission($permission)->get();

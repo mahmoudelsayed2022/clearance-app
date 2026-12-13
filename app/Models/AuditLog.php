@@ -97,7 +97,7 @@ class AuditLog extends Model
     /** Human label for the action, e.g. "Manager approved". */
     public function label(): string
     {
-        return self::LABELS[$this->action] ?? ucfirst(str_replace(['.', '_'], ' ', $this->action));
+        return __(self::LABELS[$this->action] ?? ucfirst(str_replace(['.', '_'], ' ', $this->action)));
     }
 
     /**

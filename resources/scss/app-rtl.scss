@@ -1,0 +1,11 @@
+// Arabic (RTL) build of the same stylesheet. The Vite plugin in vite.config.js
+// mirrors this file with rtlcss, the same way Bootstrap builds bootstrap.rtl.css.
+@import "app";
+
+body { font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif; }
+
+// Direction arrows point the other way in Arabic.
+.bi-arrow-right::before, .bi-arrow-left::before, .bi-arrow-return-left::before, .bi-send::before, .bi-chevron-right::before {
+    display: inline-block;
+    transform: scaleX(-1);
+}

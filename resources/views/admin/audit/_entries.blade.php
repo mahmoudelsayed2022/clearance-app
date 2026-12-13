@@ -4,11 +4,11 @@
     <table class="table align-middle mb-0 audit-table">
         <thead class="table-light">
             <tr>
-                <th style="width: 150px;">When</th>
-                <th style="width: 170px;">Who</th>
-                <th style="width: 190px;">Action</th>
-                <th>What happened</th>
-                @if ($showRequest)<th style="width: 150px;">Request</th>@endif
+                <th style="width: 150px;">{{ __('When') }}</th>
+                <th style="width: 170px;">{{ __('Who') }}</th>
+                <th style="width: 190px;">{{ __('Action') }}</th>
+                <th>{{ __('What happened') }}</th>
+                @if ($showRequest)<th style="width: 150px;">{{ __('Request') }}</th>@endif
                 <th style="width: 44px;"></th>
             </tr>
         </thead>
@@ -16,9 +16,9 @@
             @forelse ($logs as $log)
                 @php($hasDetails = $log->old_values || $log->new_values)
                 <tr>
-                    <td class="small text-nowrap">{{ $log->created_at->format('d M Y') }}<div class="text-body-secondary">{{ $log->created_at->format('H:i:s') }}</div></td>
+                    <td class="small text-nowrap">{{ $log->created_at->translatedFormat('d M Y') }}<div class="text-body-secondary">{{ $log->created_at->format('H:i:s') }}</div></td>
                     <td class="small">
-                        @if ($log->user_id){{ $log->user_name }}@else<span class="text-body-secondary"><i class="bi bi-gear me-1"></i>{{ $log->user_name ?? 'System' }}</span>@endif
+                        @if ($log->user_id){{ $log->user_name }}@else<span class="text-body-secondary"><i class="bi bi-gear me-1"></i>{{ $log->user_name ?? __('System') }}</span>@endif
                         @if ($log->ip_address)<div class="text-body-secondary">{{ $log->ip_address }}</div>@endif
                     </td>
                     <td><span class="badge rounded-pill bg-{{ $log->color() }}-subtle text-{{ $log->color() }}-emphasis border border-{{ $log->color() }}-subtle">{{ $log->label() }}</span></td>
@@ -32,14 +32,14 @@
                                 @if (in_array($log->clearance_request_id, $existingRequestIds, true))
                                     <a href="{{ route('requests.show', $log->clearance_request_id) }}" class="text-decoration-none">{{ $log->request_number }}</a>
                                 @else
-                                    <span class="text-body-secondary text-decoration-line-through" title="Deleted">{{ $log->request_number }}</span>
+                                    <span class="text-body-secondary text-decoration-line-through" title="{{ __('Deleted') }}">{{ $log->request_number }}</span>
                                 @endif
                             @endif
                         </td>
                     @endif
                     <td class="text-end">
                         @if ($hasDetails)
-                            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#log{{ $log->id }}" aria-expanded="false" aria-controls="log{{ $log->id }}" title="Details">
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#log{{ $log->id }}" aria-expanded="false" aria-controls="log{{ $log->id }}" title="{{ __('Details') }}">
                                 <i class="bi bi-chevron-down"></i>
                             </button>
                         @endif
@@ -49,7 +49,7 @@
                     <tr class="collapse audit-details" id="log{{ $log->id }}">
                         <td colspan="{{ $showRequest ? 6 : 5 }}">
                             <table class="table table-sm table-bordered mb-0 bg-white">
-                                <thead><tr><th style="width: 22%;">Field</th><th style="width: 39%;">Before</th><th>After</th></tr></thead>
+                                <thead><tr><th style="width: 22%;">{{ __('Field') }}</th><th style="width: 39%;">{{ __('Before') }}</th><th>{{ __('After') }}</th></tr></thead>
                                 <tbody>
                                     @foreach ($log->changedKeys() as $key)
                                         @php($before = $log->old_values[$key] ?? null)
@@ -75,7 +75,7 @@
                     </tr>
                 @endif
             @empty
-                <tr><td colspan="6" class="text-center text-body-secondary py-5"><i class="bi bi-journal-x fs-2 d-block mb-2"></i>No entries match these filters.</td></tr>
+                <tr><td colspan="6" class="text-center text-body-secondary py-5"><i class="bi bi-journal-x fs-2 d-block mb-2"></i>{{ __('No entries match these filters.') }}</td></tr>
             @endforelse
         </tbody>
     </table>

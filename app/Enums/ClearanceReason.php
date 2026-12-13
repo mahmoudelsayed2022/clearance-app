@@ -11,11 +11,11 @@ enum ClearanceReason: string
 
     public function label(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Resignation => 'Resignation',
             self::Termination => 'Termination',
             self::Retirement => 'Retirement',
             self::InternalTransfer => 'Internal Transfer',
-        };
+        });
     }
 }

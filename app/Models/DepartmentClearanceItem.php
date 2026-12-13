@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Localized;
 use Database\Factories\DepartmentClearanceItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ class DepartmentClearanceItem extends Model
     /** @use HasFactory<DepartmentClearanceItemFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'description', 'is_mandatory', 'sort_order', 'is_active'];
+    protected $fillable = ['name', 'name_ar', 'description', 'is_mandatory', 'sort_order', 'is_active'];
 
     protected function casts(): array
     {
@@ -23,5 +24,11 @@ class DepartmentClearanceItem extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    /** Name in the interface language (Arabic when entered). */
+    public function getLabelAttribute(): ?string
+    {
+        return Localized::pick($this->attributes['name'] ?? null, $this->attributes['name_ar'] ?? null);
     }
 }

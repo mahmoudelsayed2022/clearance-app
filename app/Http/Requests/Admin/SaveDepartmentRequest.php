@@ -27,6 +27,7 @@ class SaveDepartmentRequest extends FormRequest
         return [
             'code' => ['required', 'string', 'max:30', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('departments', 'code')->ignore($department)],
             'name' => ['required', 'string', 'max:150', Rule::unique('departments', 'name')->ignore($department)],
+            'name_ar' => ['nullable', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:500'],
             'manager_id' => [
                 'nullable',
@@ -48,7 +49,7 @@ class SaveDepartmentRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['code.regex' => 'Use capital letters, numbers, dashes or underscores only (e.g. IT, FIN).'];
+        return ['code.regex' => __('Use capital letters, numbers, dashes or underscores only (e.g. IT, FIN).')];
     }
 
     protected function prepareForValidation(): void

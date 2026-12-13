@@ -5,8 +5,6 @@ namespace Tests\Feature\Access;
 use App\Models\User;
 use App\Support\Access;
 use Database\Seeders\RolesAndPermissionsSeeder;
-use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;

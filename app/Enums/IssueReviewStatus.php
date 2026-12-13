@@ -11,12 +11,12 @@ enum IssueReviewStatus: string
 
     public function label(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Open => 'Waiting for HR',
             self::Resolved => 'Resolved by HR',
             self::Returned => 'Returned to department',
             self::Cancelled => 'Request cancelled',
-        };
+        });
     }
 
     public function color(): string

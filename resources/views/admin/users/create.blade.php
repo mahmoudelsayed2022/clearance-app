@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'New User')
-@section('header', 'New User')
+@section('title', __('New User'))
+@section('header', __('New User'))
 
 @section('content')
     <form method="POST" action="{{ route('admin.users.store') }}" novalidate>

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@hasSection('title')@yield('title') · @endif{{ config('app.name') }}</title>
-    @vite(['resources/scss/app.scss', 'resources/js/app.js'])
+    <title>@hasSection('title')@yield('title') · @endif{{ __(config('app.name')) }}</title>
+    @vite([app()->getLocale() === 'ar' ? 'resources/scss/app-rtl.scss' : 'resources/scss/app.scss', 'resources/js/app.js'])
     @stack('styles')
 </head>
 <body>
@@ -34,7 +34,7 @@
         </main>
 
         <footer class="px-4 py-3 small text-body-secondary border-top bg-white">
-            {{ config('app.name') }} &middot; {{ now()->year }}
+            {{ __(config('app.name')) }} &middot; {{ now()->year }}
         </footer>
     </div>
 </div>

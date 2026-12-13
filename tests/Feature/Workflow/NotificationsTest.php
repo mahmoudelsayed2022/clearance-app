@@ -78,7 +78,7 @@ class NotificationsTest extends TestCase
         $this->engine->submit($request, $this->admin);
         Notification::assertSentTo($this->manager, WorkflowNotification::class, function ($n, $channels) use ($request) {
             return $n->kind === 'approval_needed'
-                && str_contains($n->title, $request->request_number)
+                && $n->params['number'] === $request->request_number
                 && $n->url === route('requests.show', $request).'#decision';
         });
         Notification::assertSentTo($this->manager, WorkflowNotification::class, fn ($n, $channels) => $channels === ['mail']);
@@ -94,7 +94,7 @@ class NotificationsTest extends TestCase
         Notification::assertSentTo([$this->hr, $this->admin], WorkflowNotification::class, fn ($n) => $n->kind === 'issue_raised' && $n->url === route('issues.show', $review));
 
         $this->engine->returnIssue($review, $this->hr, 'Re-check');
-        Notification::assertSentTo($this->finance, WorkflowNotification::class, fn ($n) => $n->kind === 'issue_returned' && str_contains($n->message, 'Re-check'));
+        Notification::assertSentTo($this->finance, WorkflowNotification::class, fn ($n) => $n->kind === 'issue_returned' && $n->params['note'] === 'Re-check');
 
         $this->answer($finTask);
         $itTask = $request->tasks()->where('sequence', 2)->first();
@@ -111,13 +111,13 @@ class NotificationsTest extends TestCase
         $this->engine->submit($request, $this->admin);
         $this->engine->managerReject($request, $this->manager, null, 'Not yet');
 
-        Notification::assertSentTo($this->admin, WorkflowNotification::class, fn ($n) => $n->kind === 'manager_rejected' && str_contains($n->message, 'Not yet'));
+        Notification::assertSentTo($this->admin, WorkflowNotification::class, fn ($n) => $n->kind === 'manager_rejected' && $n->params['reason'] === 'Not yet');
     }
 
     public function test_email_contains_the_request_number_and_the_link(): void
     {
         $request = $this->draft();
-        $notification = new WorkflowNotification('approval_needed', "Approval needed: {$request->request_number}", 'Please review.', route('requests.show', $request), 'Review and approve', $request);
+        $notification = new WorkflowNotification('approval_needed', 'Approval needed: :number', 'Please review.', ['number' => $request->request_number], route('requests.show', $request), 'Review and approve', $request);
 
         $html = (string) $notification->toMail($this->manager)->render();
 

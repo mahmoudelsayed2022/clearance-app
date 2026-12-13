@@ -36,7 +36,7 @@ class SaveClearanceRequestRequest extends FormRequest
                     $department = Department::query()->active()->with('manager')->find($value);
 
                     if (! $department) {
-                        $fail('Choose an active department from the list.');
+                        $fail(__('Choose an active department from the list.'));
 
                         return;
                     }
@@ -44,7 +44,7 @@ class SaveClearanceRequestRequest extends FormRequest
                     $manager = $department->manager;
 
                     if (! $manager || ! $manager->is_active || ! $manager->hasRole(Access::ROLE_MANAGER)) {
-                        $fail("{$department->name} has no active manager. Ask the administrator to set one under Departments.");
+                        $fail(__(':department has no active manager. Ask the administrator to set one under Departments.', ['department' => $department->label]));
                     }
                 },
             ],
@@ -59,9 +59,9 @@ class SaveClearanceRequestRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'employee_code' => 'employee ID',
-            'employee_department_id' => 'employee department',
-            'hr_notes' => 'notes',
+            'employee_code' => __('employee ID'),
+            'employee_department_id' => __('employee department'),
+            'hr_notes' => __('notes'),
         ];
     }
 

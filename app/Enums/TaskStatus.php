@@ -13,14 +13,14 @@ enum TaskStatus: string
 
     public function label(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Pending => 'Pending',
             self::InProgress => 'In Progress',
             self::PendingHrReview => 'Pending HR Review',
             self::Approved => 'Approved',
             self::ReturnedToDepartment => 'Returned to Department',
             self::Cancelled => 'Cancelled',
-        };
+        });
     }
 
     public function color(): string

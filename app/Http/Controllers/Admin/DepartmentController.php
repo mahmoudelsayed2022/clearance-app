@@ -49,7 +49,7 @@ class DepartmentController extends Controller
             new: $department->only(['code', 'name', 'manager_id', 'is_active']), department: $department);
 
         return redirect()->route('admin.departments.edit', $department)
-            ->with('success', "{$department->name} created. Add its clearance items below.");
+            ->with('success', __(':department created. Add its clearance items below.', ['department' => $department->label]));
     }
 
     public function edit(Department $department): View
@@ -67,7 +67,7 @@ class DepartmentController extends Controller
             $this->audit->log('department.updated', "Updated department {$department->name}", $department, $old, $new, department: $department);
         }
 
-        return redirect()->route('admin.departments.edit', $department)->with('success', "{$department->name} saved.");
+        return redirect()->route('admin.departments.edit', $department)->with('success', __(':department saved.', ['department' => $department->label]));
     }
 
     public function toggleActive(Department $department): RedirectResponse
@@ -78,8 +78,8 @@ class DepartmentController extends Controller
             ['is_active' => ! $department->is_active], ['is_active' => $department->is_active], department: $department);
 
         return back()->with('success', $department->is_active
-            ? "{$department->name} activated."
-            : "{$department->name} deactivated. It will be skipped for new requests.");
+            ? __(':department activated.', ['department' => $department->label])
+            : __(':department deactivated. It will be skipped for new requests.', ['department' => $department->label]));
     }
 
     /**

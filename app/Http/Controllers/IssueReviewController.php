@@ -22,7 +22,7 @@ class IssueReviewController extends Controller
         $tab = $filters['tab'] ?? 'open';
 
         $reviews = ClearanceIssueReview::query()
-            ->with(['request:id,request_number,employee_name,employee_code', 'task:id,department_name', 'raiser:id,name', 'decider:id,name'])
+            ->with(['request:id,request_number,employee_name,employee_code', 'task:id,department_name,department_name_ar', 'raiser:id,name', 'decider:id,name'])
             ->when($tab === 'open', fn ($q) => $q->where('status', IssueReviewStatus::Open->value)->oldest('raised_at'))
             ->when($tab === 'decided', fn ($q) => $q->where('status', '!=', IssueReviewStatus::Open->value)->latest('decided_at'))
             ->paginate(15)
@@ -48,24 +48,24 @@ class IssueReviewController extends Controller
     public function resolve(Request $request, ClearanceIssueReview $review, WorkflowEngine $engine): RedirectResponse
     {
         $data = $request->validate(['hr_comment' => ['required', 'string', 'max:2000']], [
-            'hr_comment.required' => 'Record how the issue was resolved or why it is accepted.',
+            'hr_comment.required' => __('Record how the issue was resolved or why it is accepted.'),
         ]);
 
         $engine->resolveIssue($review, $request->user(), $data['hr_comment']);
 
         return redirect()->route('issues.index')
-            ->with('success', "Issue on {$review->request->request_number} resolved. The request has moved on.");
+            ->with('success', __('Issue on :number resolved. The request has moved on.', ['number' => $review->request->request_number]));
     }
 
     public function return(Request $request, ClearanceIssueReview $review, WorkflowEngine $engine): RedirectResponse
     {
         $data = $request->validate(['hr_comment' => ['required', 'string', 'max:2000']], [
-            'hr_comment.required' => 'Tell the department what to correct.',
+            'hr_comment.required' => __('Tell the department what to correct.'),
         ]);
 
         $engine->returnIssue($review, $request->user(), $data['hr_comment']);
 
         return redirect()->route('issues.index')
-            ->with('success', "{$review->request->request_number} returned to {$review->task->department_name} for correction.");
+            ->with('success', __(':number returned to :department for correction.', ['number' => $review->request->request_number, 'department' => $review->task->department_label]));
     }
 }

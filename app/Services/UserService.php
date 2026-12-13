@@ -106,11 +106,11 @@ class UserService
         $willBeAdmin = in_array(Access::ROLE_ADMIN, $newRoles, true);
 
         if ($user->is($actor) && ! $active) {
-            throw ValidationException::withMessages(['is_active' => 'You cannot deactivate your own account.']);
+            throw ValidationException::withMessages(['is_active' => __('You cannot deactivate your own account.')]);
         }
 
         if ($user->is($actor) && $user->hasRole(Access::ROLE_ADMIN) && ! $willBeAdmin) {
-            throw ValidationException::withMessages(['roles' => 'You cannot remove the System Administrator role from your own account.']);
+            throw ValidationException::withMessages(['roles' => __('You cannot remove the System Administrator role from your own account.')]);
         }
 
         $losingAdmin = $user->hasRole(Access::ROLE_ADMIN) && $user->is_active && (! $willBeAdmin || ! $active);
@@ -124,7 +124,7 @@ class UserService
                 ->count();
 
             if ($otherActiveAdmins === 0) {
-                throw ValidationException::withMessages(['roles' => 'At least one active System Administrator is required.']);
+                throw ValidationException::withMessages(['roles' => __('At least one active System Administrator is required.')]);
             }
         }
     }

@@ -29,6 +29,7 @@ class SaveDepartmentItemRequest extends FormRequest
                 'required', 'string', 'max:150',
                 Rule::unique('department_clearance_items', 'name')->where('department_id', $department->id)->ignore($item),
             ],
+            'name_ar' => ['nullable', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:500'],
             'is_mandatory' => ['boolean'],
             'is_active' => ['boolean'],

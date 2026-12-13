@@ -12,9 +12,9 @@ enum ApprovalMode: string
 
     public function label(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Any => 'Any assigned user',
             self::All => 'All assigned users',
-        };
+        });
     }
 }

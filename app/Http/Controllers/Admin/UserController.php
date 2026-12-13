@@ -54,7 +54,7 @@ class UserController extends Controller
     {
         $user = $this->users->create($request->validated());
 
-        return redirect()->route('admin.users.index')->with('success', "User {$user->name} created.");
+        return redirect()->route('admin.users.index')->with('success', __('User :name created.', ['name' => $user->name]));
     }
 
     public function edit(User $user): View
@@ -66,7 +66,7 @@ class UserController extends Controller
     {
         $this->users->update($user, $request->validated(), $request->user());
 
-        return redirect()->route('admin.users.index')->with('success', "User {$user->name} updated.");
+        return redirect()->route('admin.users.index')->with('success', __('User :name updated.', ['name' => $user->name]));
     }
 
     public function toggleActive(Request $request, User $user): RedirectResponse
@@ -74,6 +74,6 @@ class UserController extends Controller
         $active = ! $user->is_active;
         $this->users->setActive($user, $active, $request->user());
 
-        return back()->with('success', $active ? "{$user->name} activated." : "{$user->name} deactivated.");
+        return back()->with('success', $active ? __(':name activated.', ['name' => $user->name]) : __(':name deactivated.', ['name' => $user->name]));
     }
 }

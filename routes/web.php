@@ -9,12 +9,16 @@ use App\Http\Controllers\ClearanceRequestController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentTaskController;
 use App\Http\Controllers\IssueReviewController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ManagerApprovalController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 // Login, logout and password reset routes come from Laravel Fortify.
+
+// Language switch (works signed in or out).
+Route::get('locale/{locale}', LocaleController::class)->name('locale.switch');
 
 Route::redirect('/', '/dashboard');
 

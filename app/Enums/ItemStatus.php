@@ -11,12 +11,12 @@ enum ItemStatus: string
 
     public function label(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Pending => 'Pending',
             self::Cleared => 'Cleared',
             self::NotApplicable => 'Not Applicable',
             self::IssueFound => 'Issue Found',
-        };
+        });
     }
 
     public function color(): string

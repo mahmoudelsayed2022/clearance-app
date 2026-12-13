@@ -74,7 +74,7 @@ class ClearanceRequestController extends Controller
 
         return redirect()
             ->route('requests.show', $clearanceRequest)
-            ->with('success', "Draft {$clearanceRequest->request_number} saved.");
+            ->with('success', __('Draft :number saved.', ['number' => $clearanceRequest->request_number]));
     }
 
     public function show(ClearanceRequest $request): View
@@ -84,7 +84,7 @@ class ClearanceRequestController extends Controller
         $request->load([
             'reportingManager:id,name,email', 'creator:id,name', 'updater:id,name', 'submitter:id,name', 'managerDecider:id,name',
             'tasks.assignees:id,name', 'tasks.items.responses', 'tasks.completer:id,name', 'tasks.submitter:id,name',
-            'issueReviews.task:id,department_name', 'issueReviews.raiser:id,name', 'issueReviews.decider:id,name',
+            'issueReviews.task:id,department_name,department_name_ar', 'issueReviews.raiser:id,name', 'issueReviews.decider:id,name',
         ]);
 
         // For drafts, tell HR up front if the workflow would block submitting.
@@ -108,7 +108,7 @@ class ClearanceRequestController extends Controller
         $request->refresh()->load('reportingManager');
 
         return redirect()->route('requests.show', $request)
-            ->with('success', "{$request->request_number} submitted to {$request->reportingManager->name} for approval.");
+            ->with('success', __(':number submitted to :manager for approval.', ['number' => $request->request_number, 'manager' => $request->reportingManager->name]));
     }
 
     public function edit(ClearanceRequest $request): View|RedirectResponse
@@ -117,7 +117,7 @@ class ClearanceRequestController extends Controller
 
         if (! $request->isDraft()) {
             return redirect()->route('requests.show', $request)
-                ->with('warning', 'Only draft requests can be edited.');
+                ->with('warning', __('Only draft requests can be edited.'));
         }
 
         Gate::authorize('update', $request);
@@ -136,7 +136,7 @@ class ClearanceRequestController extends Controller
 
         return redirect()
             ->route('requests.show', $request)
-            ->with('success', "Draft {$request->request_number} updated.");
+            ->with('success', __('Draft :number updated.', ['number' => $request->request_number]));
     }
 
     public function destroy(ClearanceRequest $request): RedirectResponse
@@ -146,7 +146,7 @@ class ClearanceRequestController extends Controller
         $number = $request->request_number;
         $this->service->delete($request);
 
-        return redirect()->route('requests.index')->with('success', "Request {$number} was deleted permanently.");
+        return redirect()->route('requests.index')->with('success', __('Request :number was deleted permanently.', ['number' => $number]));
     }
 
     public function destroyAll(Request $httpRequest): RedirectResponse
@@ -155,13 +155,13 @@ class ClearanceRequestController extends Controller
 
         $httpRequest->validate(
             ['confirmation' => ['required', 'in:DELETE']],
-            ['confirmation.in' => 'Type DELETE in capital letters to confirm.', 'confirmation.required' => 'Type DELETE to confirm.'],
+            ['confirmation.in' => __('Type DELETE in capital letters to confirm.'), 'confirmation.required' => __('Type DELETE to confirm.')],
         );
 
         $count = $this->service->deleteAll();
 
         return redirect()->route('requests.index')
-            ->with('success', "{$count} request".($count === 1 ? ' was' : 's were').' deleted permanently. Numbering starts again from 00001.');
+            ->with('success', trans_choice(':count request was deleted permanently. Numbering starts again from 00001.|:count requests were deleted permanently. Numbering starts again from 00001.', $count));
     }
 
     /**
@@ -189,11 +189,11 @@ class ClearanceRequestController extends Controller
 
         if ($httpRequest->validated('decision') === 'approve') {
             $engine->managerApprove($request, $manager, (bool) $httpRequest->handover(), $comment);
-            $first = $request->tasks()->where('status', TaskStatus::InProgress->value)->value('department_name');
-            $message = "{$request->request_number} approved.".($first ? " It is now with {$first}." : '');
+            $first = $request->tasks()->where('status', TaskStatus::InProgress->value)->first()?->department_label;
+            $message = __(':number approved.', ['number' => $request->request_number]).($first ? ' '.__('It is now with :department.', ['department' => $first]) : '');
         } else {
             $engine->managerReject($request, $manager, $httpRequest->handover(), $comment);
-            $message = "{$request->request_number} rejected. HR has been informed on the request.";
+            $message = __(':number rejected. HR has been informed on the request.', ['number' => $request->request_number]);
         }
 
         return redirect()->route('manager.approvals.index')->with('success', $message);
@@ -205,12 +205,12 @@ class ClearanceRequestController extends Controller
 
         $reason = $httpRequest->validate(
             ['cancel_reason' => ['required', 'string', 'min:3', 'max:1000']],
-            ['cancel_reason.required' => 'Write why the request is being cancelled.'],
+            ['cancel_reason.required' => __('Write why the request is being cancelled.')],
         )['cancel_reason'];
 
         $engine->cancel($request, $httpRequest->user(), $reason);
 
-        return redirect()->route('requests.show', $request)->with('success', "{$request->request_number} was cancelled.");
+        return redirect()->route('requests.show', $request)->with('success', __(':number was cancelled.', ['number' => $request->request_number]));
     }
 
     /**

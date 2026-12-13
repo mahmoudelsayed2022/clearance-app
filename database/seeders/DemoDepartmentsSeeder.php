@@ -16,7 +16,7 @@ class DemoDepartmentsSeeder extends Seeder
     public function run(): void
     {
         foreach ([['SALES', 'Sales Department'], ['OPS', 'Operations Department']] as [$code, $name]) {
-            Department::query()->firstOrCreate(['code' => $code], ['name' => $name, 'is_active' => true]);
+            Department::query()->firstOrCreate(['code' => $code], ['name' => $name, 'name_ar' => DepartmentsSeeder::ARABIC[$name] ?? null, 'is_active' => true]);
         }
 
         $managers = [

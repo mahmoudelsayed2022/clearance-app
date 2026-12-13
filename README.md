@@ -30,6 +30,7 @@ Architecture and the full task plan live in the project doc
 | T17 Notifications: bell + e-mail with the request number and a direct link | Done |
 | Cancel a request (HR and admin, with reason) | Done |
 | T19 Feature tests (145 tests, incl. a full screen-driven demo scenario) | Done |
+| Arabic / English interface (RTL, Arabic e-mails, Arabic department and item names) | Done |
 | T20 Security pass (headers, no-cache, login throttle, `app:create-admin`) and demo script | Done |
 
 ## Requirements
@@ -112,6 +113,14 @@ With `MAIL_MAILER=log` the e-mails are written to `storage/logs/laravel.log`. Fo
 `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM_ADDRESS`,
 and set `APP_URL` to the address users open, because the links in the e-mail are built from it.
 `MAIL_NOTIFICATIONS=false` keeps only the in-app bell.
+
+## Languages
+
+Every screen, message and e-mail is in English and Arabic. The **العربية / English** button in the top bar
+(and on the sign-in page) switches the language; the choice is saved on the user, and e-mails go out in the
+recipient's saved language. Departments and clearance items have an Arabic name next to the English one
+(Departments screen). Translations live in `lang/ar.json` and `lang/ar/*.php`; a test fails if any text in
+the code has no Arabic translation.
 
 ## Production first admin
 

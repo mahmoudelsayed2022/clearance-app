@@ -36,7 +36,7 @@ class DepartmentTaskController extends Controller
             ->whereHas('assignees', fn ($q) => $q->whereKey($user->getKey()));
 
         $tasks = $mine()
-            ->with(['request:id,request_number,employee_name,employee_code,employee_department,clearance_reason,status'])
+            ->with(['request:id,request_number,employee_name,employee_code,employee_department,employee_department_ar,clearance_reason,status'])
             ->withCount('items')
             ->whereIn('status', $tab === 'todo' ? $todoStatuses : $doneStatuses)
             ->when($filters['q'] ?? null, fn ($q, $term) => $q->whereHas('request', fn ($r) => $r->search($term)))
@@ -87,9 +87,9 @@ class DepartmentTaskController extends Controller
         );
 
         $message = match ($task->status) {
-            TaskStatus::PendingHrReview => "{$task->department_name} clearance submitted with issues. HR will review them before the request moves on.",
-            TaskStatus::Approved => "{$task->department_name} clearance submitted. The request has moved on.",
-            default => 'Your sign-off was saved. Waiting for the other assigned users.',
+            TaskStatus::PendingHrReview => __(':department clearance submitted with issues. HR will review them before the request moves on.', ['department' => $task->department_label]),
+            TaskStatus::Approved => __(':department clearance submitted. The request has moved on.', ['department' => $task->department_label]),
+            default => __('Your sign-off was saved. Waiting for the other assigned users.'),
         };
 
         return redirect()->route('tasks.index')->with('success', "{$task->request->request_number}: {$message}");

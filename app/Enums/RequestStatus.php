@@ -14,7 +14,7 @@ enum RequestStatus: string
 
     public function label(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Draft => 'Draft',
             self::PendingManagerApproval => 'Pending Manager Approval',
             self::RejectedByManager => 'Rejected by Manager',
@@ -22,7 +22,7 @@ enum RequestStatus: string
             self::PendingHrReview => 'Pending HR Review',
             self::Completed => 'Completed',
             self::Cancelled => 'Cancelled',
-        };
+        });
     }
 
     /** Bootstrap colour name used for the status badge. */

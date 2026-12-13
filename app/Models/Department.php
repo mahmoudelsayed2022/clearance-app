@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Localized;
 use Database\Factories\DepartmentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ class Department extends Model
     /** @use HasFactory<DepartmentFactory> */
     use HasFactory;
 
-    protected $fillable = ['code', 'name', 'description', 'manager_id', 'is_active'];
+    protected $fillable = ['code', 'name', 'name_ar', 'description', 'manager_id', 'is_active'];
 
     protected function casts(): array
     {
@@ -44,5 +45,11 @@ class Department extends Model
     public function scopeActive(Builder $query): void
     {
         $query->where('is_active', true);
+    }
+
+    /** Name in the interface language (Arabic when entered). */
+    public function getLabelAttribute(): ?string
+    {
+        return Localized::pick($this->attributes['name'] ?? null, $this->attributes['name_ar'] ?? null);
     }
 }

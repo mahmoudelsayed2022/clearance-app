@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Users')
-@section('header', 'Users')
-@section('subheader', 'System accounts, their roles and status')
+@section('title', __('Users'))
+@section('header', __('Users'))
+@section('subheader', __('System accounts, their roles and status'))
 
 @section('actions')
-    <a href="{{ route('admin.users.create') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i> New User</a>
+    <a href="{{ route('admin.users.create') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i> {{ __('New User') }}</a>
 @endsection
 
 @section('content')
@@ -13,33 +13,33 @@
         <div class="card-body">
             <form method="GET" class="row g-2 align-items-end" data-no-disable>
                 <div class="col-lg-5 col-md-12">
-                    <label for="q" class="form-label small text-body-secondary mb-1">Search</label>
+                    <label for="q" class="form-label small text-body-secondary mb-1">{{ __('Search') }}</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="search" id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control" placeholder="Name, email or employee no.">
+                        <input type="search" id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control" placeholder="{{ __('Name, email or employee no.') }}">
                     </div>
                 </div>
                 <div class="col-lg-3 col-md-5">
-                    <label for="role" class="form-label small text-body-secondary mb-1">Role</label>
+                    <label for="role" class="form-label small text-body-secondary mb-1">{{ __('Role') }}</label>
                     <select id="role" name="role" class="form-select">
-                        <option value="">All roles</option>
+                        <option value="">{{ __('All roles') }}</option>
                         @foreach ($roles as $role)
-                            <option value="{{ $role }}" @selected(($filters['role'] ?? '') === $role)>{{ $role }}</option>
+                            <option value="{{ $role }}" @selected(($filters['role'] ?? '') === $role)>{{ __($role) }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-lg-2 col-md-4">
-                    <label for="status" class="form-label small text-body-secondary mb-1">Status</label>
+                    <label for="status" class="form-label small text-body-secondary mb-1">{{ __('Status') }}</label>
                     <select id="status" name="status" class="form-select">
-                        <option value="">All</option>
-                        <option value="active" @selected(($filters['status'] ?? '') === 'active')>Active</option>
-                        <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Inactive</option>
+                        <option value="">{{ __('All') }}</option>
+                        <option value="active" @selected(($filters['status'] ?? '') === 'active')>{{ __('Active') }}</option>
+                        <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>{{ __('Inactive') }}</option>
                     </select>
                 </div>
                 <div class="col-lg-2 col-md-3 d-flex gap-1">
-                    <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
+                    <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-funnel me-1"></i>{{ __('Filter') }}</button>
                     @if (array_filter($filters))
-                        <a href="{{ route('admin.users.index') }}" class="btn btn-outline-secondary" title="Clear filters"><i class="bi bi-x-lg"></i></a>
+                        <a href="{{ route('admin.users.index') }}" class="btn btn-outline-secondary" title="{{ __('Clear filters') }}"><i class="bi bi-x-lg"></i></a>
                     @endif
                 </div>
             </form>
@@ -51,11 +51,11 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Name</th>
-                        <th>Employee No.</th>
-                        <th>Roles</th>
-                        <th>Status</th>
-                        <th>Last sign-in</th>
+                        <th>{{ __('Name') }}</th>
+                        <th>{{ __('Employee No.') }}</th>
+                        <th>{{ __('Roles') }}</th>
+                        <th>{{ __('Status') }}</th>
+                        <th>{{ __('Last sign-in') }}</th>
                         <th class="text-end"></th>
                     </tr>
                 </thead>
@@ -69,36 +69,36 @@
                             <td>{{ $user->employee_no ?? '—' }}</td>
                             <td>
                                 @forelse ($user->roles as $role)
-                                    <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">{{ $role->name }}</span>
+                                    <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">{{ __($role->name) }}</span>
                                 @empty
-                                    <span class="small text-body-secondary">No role</span>
+                                    <span class="small text-body-secondary">{{ __('No role') }}</span>
                                 @endforelse
                             </td>
                             <td>
                                 @if ($user->is_active)
-                                    <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">Active</span>
+                                    <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">{{ __('Active') }}</span>
                                 @else
-                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Inactive</span>
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">{{ __('Inactive') }}</span>
                                 @endif
                             </td>
-                            <td class="small">{{ $user->last_login_at?->diffForHumans() ?? 'Never' }}</td>
+                            <td class="small">{{ $user->last_login_at?->diffForHumans() ?? __('Never') }}</td>
                             <td class="text-end text-nowrap">
-                                <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                                <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-sm btn-outline-primary" title="{{ __('Edit') }}"><i class="bi bi-pencil"></i></a>
                                 @unless ($user->is(auth()->user()))
                                     <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}" class="d-inline">
                                         @csrf
                                         @method('PATCH')
                                         @if ($user->is_active)
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Deactivate" data-confirm="Deactivate {{ $user->name }}? They will not be able to sign in."><i class="bi bi-person-slash"></i></button>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ __('Deactivate') }}" data-confirm="Deactivate {{ $user->name }}? They will not be able to sign in."><i class="bi bi-person-slash"></i></button>
                                         @else
-                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Activate"><i class="bi bi-person-check"></i></button>
+                                            <button type="submit" class="btn btn-sm btn-outline-success" title="{{ __('Activate') }}"><i class="bi bi-person-check"></i></button>
                                         @endif
                                     </form>
                                 @endunless
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-center text-body-secondary py-5">No users match these filters.</td></tr>
+                        <tr><td colspan="6" class="text-center text-body-secondary py-5">{{ __('No users match these filters.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

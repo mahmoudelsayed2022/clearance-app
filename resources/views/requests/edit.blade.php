@@ -2,7 +2,7 @@
 
 @section('title', 'Edit ' . $clearanceRequest->request_number)
 @section('header', 'Edit ' . $clearanceRequest->request_number)
-@section('subheader', 'Drafts can be edited until they are submitted.')
+@section('subheader', __('Drafts can be edited until they are submitted.'))
 
 @section('content')
     <form method="POST" action="{{ route('requests.update', $clearanceRequest) }}" novalidate>

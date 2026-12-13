@@ -37,7 +37,7 @@ class DashboardController extends Controller
         // Status tiles: one grouped query.
         $byStatus = $visible()->select('status', DB::raw('count(*) as n'))->groupBy('status')->pluck('n', 'status');
         $tiles = collect([
-            ['label' => 'Total Requests', 'icon' => 'file-earmark-text', 'color' => 'primary', 'count' => (int) $byStatus->sum(), 'status' => null],
+            ['label' => __('Total Requests'), 'icon' => 'file-earmark-text', 'color' => 'primary', 'count' => (int) $byStatus->sum(), 'status' => null],
             ['status' => RequestStatus::Draft, 'icon' => 'pencil-square'],
             ['status' => RequestStatus::PendingManagerApproval, 'icon' => 'hourglass-split'],
             ['status' => RequestStatus::InDepartmentClearance, 'icon' => 'arrow-repeat'],
@@ -53,7 +53,7 @@ class DashboardController extends Controller
         // Department statistics across the visible requests (cancelled ones left out).
         $departments = ClearanceWorkflowTask::query()
             ->whereHas('request', fn ($q) => $q->visibleTo($user)->where('status', '!=', RequestStatus::Cancelled->value))
-            ->select('department_name',
+            ->select('department_name', DB::raw('max(department_name_ar) as department_name_ar'),
                 DB::raw("sum(case when status in ('".TaskStatus::InProgress->value."','".TaskStatus::ReturnedToDepartment->value."') then 1 else 0 end) as working"),
                 DB::raw("sum(case when status = '".TaskStatus::PendingHrReview->value."' then 1 else 0 end) as with_hr"),
                 DB::raw("sum(case when status = '".TaskStatus::Approved->value."' then 1 else 0 end) as cleared"),
@@ -64,7 +64,7 @@ class DashboardController extends Controller
             ->get();
 
         $requests = $visible()
-            ->with(['currentTask:id,department_name,status', 'tasks:id,clearance_request_id,status'])
+            ->with(['currentTask:id,department_name,department_name_ar,status', 'tasks:id,clearance_request_id,status'])
             ->search($filters['q'] ?? null)
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filters['from'] ?? null, fn ($q, $v) => $q->whereDate('request_date', '>=', $v))
@@ -93,8 +93,8 @@ class DashboardController extends Controller
         if ($user->can('manager.decide')) {
             $n = ClearanceRequest::query()->awaitingManager($user)->count();
             $cards[] = ['count' => $n, 'icon' => 'hourglass-split', 'route' => route('manager.approvals.index'),
-                'title' => $n ? "{$n} request".($n === 1 ? ' is' : 's are').' waiting for your approval' : 'Nothing is waiting for your approval',
-                'hint' => 'Open Manager Approvals to review them'];
+                'title' => $n ? trans_choice(':count request is waiting for your approval|:count requests are waiting for your approval', $n) : __('Nothing is waiting for your approval'),
+                'hint' => __('Open Manager Approvals to review them')];
         }
 
         if ($user->can('tasks.process')) {
@@ -103,15 +103,15 @@ class DashboardController extends Controller
                 ->whereHas('assignees', fn ($q) => $q->whereKey($user->getKey()))
                 ->count();
             $cards[] = ['count' => $n, 'icon' => 'list-check', 'route' => route('tasks.index'),
-                'title' => $n ? "{$n} clearance".($n === 1 ? ' is' : 's are').' waiting for your department' : 'Nothing is waiting for your department',
-                'hint' => 'Open My Department Tasks to clear the items'];
+                'title' => $n ? trans_choice(':count clearance is waiting for your department|:count clearances are waiting for your department', $n) : __('Nothing is waiting for your department'),
+                'hint' => __('Open My Department Tasks to clear the items')];
         }
 
         if ($user->can('issues.review')) {
             $n = ClearanceIssueReview::query()->where('status', IssueReviewStatus::Open->value)->count();
             $cards[] = ['count' => $n, 'icon' => 'exclamation-triangle', 'route' => route('issues.index'),
-                'title' => $n ? "{$n} department issue".($n === 1 ? ' needs' : 's need').' HR review' : 'No department issues need HR review',
-                'hint' => 'Open Issue Review to resolve or return them'];
+                'title' => $n ? trans_choice(':count department issue needs HR review|:count department issues need HR review', $n) : __('No department issues need HR review'),
+                'hint' => __('Open Issue Review to resolve or return them')];
         }
 
         return $cards;

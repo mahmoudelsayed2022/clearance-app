@@ -3,6 +3,7 @@
 use App\Http\Middleware\AutoMigrateLocally;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // AutoMigrateLocally must run before anything touches the database (local demo only).
         $middleware->prepend(AutoMigrateLocally::class);
         $middleware->append(SecurityHeaders::class);
+        $middleware->web(append: [SetLocale::class]);
 
         $middleware->web(append: [
             EnsureUserIsActive::class,

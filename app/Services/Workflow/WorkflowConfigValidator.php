@@ -51,32 +51,32 @@ class WorkflowConfigValidator
     public function problems(?WorkflowConfiguration $config): array
     {
         if (! $config) {
-            return ['No workflow has been configured yet. An administrator must set it up under Workflow Configuration.'];
+            return [__('No workflow has been configured yet. An administrator must set it up under Workflow Configuration.')];
         }
 
         $steps = $this->usableSteps($config);
 
         if ($steps->isEmpty()) {
-            return ['The workflow has no active departments.'];
+            return [__('The workflow has no active departments.')];
         }
 
         $problems = [];
         $sequences = [];
 
         foreach ($steps as $step) {
-            $name = $step->department->name;
+            $name = $step->department->label;
 
             if (in_array($step->sequence, $sequences, true)) {
-                $problems[] = "{$name} shares sequence number {$step->sequence} with another department.";
+                $problems[] = __(':department shares sequence number :sequence with another department.', ['department' => $name, 'sequence' => $step->sequence]);
             }
             $sequences[] = $step->sequence;
 
             if ($this->eligibleUsers($step)->isEmpty()) {
-                $problems[] = "{$name} has no active assigned user with the Department User role.";
+                $problems[] = __(':department has no active assigned user with the Department User role.', ['department' => $name]);
             }
 
             if ($step->department->activeItems->isEmpty()) {
-                $problems[] = "{$name} has no active clearance items.";
+                $problems[] = __(':department has no active clearance items.', ['department' => $name]);
             }
         }
 

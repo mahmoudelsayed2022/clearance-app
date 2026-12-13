@@ -113,6 +113,7 @@ class ClearanceRequestService
         $department = Department::query()->with('manager')->findOrFail($request->employee_department_id);
 
         $request->employee_department = $department->name;
+        $request->employee_department_ar = $department->name_ar;
         $request->reporting_manager_id = $department->manager_id;
     }
 }

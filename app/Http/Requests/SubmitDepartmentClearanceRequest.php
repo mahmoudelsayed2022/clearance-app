@@ -46,8 +46,8 @@ class SubmitDepartmentClearanceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'items.*.status.required' => 'Choose Cleared, Not Applicable or Issue Found for every item.',
-            'items.*.note.required_if' => 'Explain the issue.',
+            'items.*.status.required' => __('Choose Cleared, Not Applicable or Issue Found for every item.'),
+            'items.*.note.required_if' => __('Explain the issue.'),
         ];
     }
 
