@@ -46,6 +46,8 @@ document.querySelectorAll('select[data-searchable]').forEach((select) => {
         maxOptions: 200,
         searchField: ['text'],
         plugins: select.multiple ? ['remove_button'] : [],
+        // Open the list on the page body so a section or table edge never cuts it off.
+        dropdownParent: 'body',
     });
 });
 

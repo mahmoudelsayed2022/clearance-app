@@ -5,6 +5,7 @@
         'termination' => 'x-octagon',
         'retirement' => 'sunset',
         'internal_transfer' => 'arrow-left-right',
+        'contract_end' => 'calendar-x',
     ];
     $selectedReason = old('clearance_reason', $clearanceRequest->clearance_reason?->value);
 @endphp
@@ -43,7 +44,7 @@
             <label class="form-label d-block">{{ __('Clearance reason') }} <span class="text-danger">*</span></label>
             <div class="row g-3" role="radiogroup" aria-label="{{ __('Clearance reason') }}">
                 @foreach ($reasons as $reason)
-                    <div class="col-6 col-lg-3">
+                    <div class="col-6 col-md">
                         <input type="radio" class="btn-check" name="clearance_reason" id="reason_{{ $reason->value }}"
                                value="{{ $reason->value }}" autocomplete="off" @checked($selectedReason === $reason->value)>
                         <label @class(['btn reason-option w-100', 'is-invalid' => $errors->has('clearance_reason')]) for="reason_{{ $reason->value }}">

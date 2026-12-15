@@ -67,6 +67,20 @@ class ClearanceRequestDraftTest extends TestCase
         $this->assertSame($this->manager->id, $request->reporting_manager_id, 'manager comes from the department');
     }
 
+    public function test_end_of_contract_is_a_clearance_reason_in_both_languages(): void
+    {
+        $this->actingAs($this->hr)->get('/requests/create')->assertSee('End of Contract');
+
+        $this->actingAs($this->hr)->post('/requests', $this->validData(['clearance_reason' => 'contract_end']))->assertSessionHasNoErrors();
+        $request = ClearanceRequest::firstOrFail();
+        $this->assertSame(\App\Enums\ClearanceReason::ContractEnd, $request->clearance_reason);
+
+        $this->actingAs($this->hr)->get('/requests?reason=contract_end')->assertSee($request->request_number);
+
+        app()->setLocale('ar');
+        $this->assertSame('انتهاء العقد', $request->clearance_reason->label());
+    }
+
     public function test_request_numbers_increase_one_by_one(): void
     {
         $this->actingAs($this->hr)->post('/requests', $this->validData());

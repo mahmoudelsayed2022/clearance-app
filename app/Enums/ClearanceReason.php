@@ -8,6 +8,7 @@ enum ClearanceReason: string
     case Termination = 'termination';
     case Retirement = 'retirement';
     case InternalTransfer = 'internal_transfer';
+    case ContractEnd = 'contract_end';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum ClearanceReason: string
             self::Termination => 'Termination',
             self::Retirement => 'Retirement',
             self::InternalTransfer => 'Internal Transfer',
+            self::ContractEnd => 'End of Contract',
         });
     }
 }

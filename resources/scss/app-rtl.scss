@@ -9,3 +9,8 @@ body { font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-seri
     display: inline-block;
     transform: scaleX(-1);
 }
+
+// Lookup lists opened on the page body are placed by Tom Select with an inline
+// "left". Written as "left" here because rtlcss mirrors it to "right: auto",
+// which stops the RTL "right: 0" from pulling the list to the page edge.
+body > .ts-dropdown { left: auto; }

@@ -17,7 +17,7 @@
             <input id="name" name="name" value="{{ old('name', $department->name) }}" maxlength="150" dir="ltr" class="form-control @error('name') is-invalid @enderror" placeholder="e.g. IT Department" required>
             @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
-        <div class="col-md-9 offset-md-3">
+        <div class="col-12">
             <label for="name_ar" class="form-label">{{ __('Name (Arabic)') }}</label>
             <input id="name_ar" name="name_ar" value="{{ old('name_ar', $department->name_ar) }}" maxlength="150" dir="rtl" lang="ar" class="form-control @error('name_ar') is-invalid @enderror" placeholder="مثال: إدارة تقنية المعلومات">
             @error('name_ar')<div class="invalid-feedback">{{ $message }}</div>@enderror
