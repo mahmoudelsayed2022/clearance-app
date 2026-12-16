@@ -13,6 +13,7 @@ use App\Services\Workflow\WorkflowEngine;
 use App\Support\Access;
 use Database\Seeders\DepartmentsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -81,7 +82,6 @@ class NotificationsTest extends TestCase
                 && $n->params['number'] === $request->request_number
                 && $n->url === route('requests.show', $request).'#decision';
         });
-        Notification::assertSentTo($this->manager, WorkflowNotification::class, fn ($n, $channels) => $channels === ['mail']);
         Notification::assertSentTo($this->manager, WorkflowNotification::class, fn ($n, $channels) => $channels === ['database']);
 
         $this->engine->managerApprove($request, $this->manager, true, null);
@@ -114,44 +114,20 @@ class NotificationsTest extends TestCase
         Notification::assertSentTo($this->admin, WorkflowNotification::class, fn ($n) => $n->kind === 'manager_rejected' && $n->params['reason'] === 'Not yet');
     }
 
-    public function test_email_contains_the_request_number_and_the_link(): void
+    public function test_notifications_are_in_app_only_and_no_email_is_sent(): void
     {
-        $request = $this->draft();
-        $notification = new WorkflowNotification('approval_needed', 'Approval needed: :number', 'Please review.', ['number' => $request->request_number], route('requests.show', $request), 'Review and approve', $request);
-
-        $html = (string) $notification->toMail($this->manager)->render();
-
-        $this->assertStringContainsString($request->request_number, $html);
-        $this->assertStringContainsString(route('requests.show', $request), $html);
-        $this->assertStringContainsString('Review and approve', $html);
-        $this->assertStringContainsString('Ahmed Saleh', $html);
-    }
-
-    public function test_emails_can_be_switched_off(): void
-    {
-        config(['clearance.mail_notifications' => false]);
+        Mail::fake();
         Notification::fake();
         $this->engine->submit($this->draft(), $this->admin);
 
         Notification::assertSentTo($this->manager, WorkflowNotification::class, fn ($n, $channels) => $channels === ['database']);
-        Notification::assertNotSentTo($this->manager, WorkflowNotification::class, fn ($n, $channels) => $channels === ['mail']);
-    }
-
-    public function test_a_failing_mail_server_does_not_break_the_workflow(): void
-    {
-        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 1]);
-        $request = $this->draft();
-
-        $this->engine->submit($request, $this->admin);
-
-        $this->assertSame('pending_manager_approval', $request->fresh()->status->value);
-        $this->assertSame(1, $this->manager->notifications()->count(), 'in-app copy kept');
+        Notification::assertNotSentTo($this->manager, WorkflowNotification::class, fn ($n, $channels) => in_array('mail', $channels, true));
+        $this->assertSame(['database'], (new WorkflowNotification('x', 'x', 'x', [], 'http://x', 'Open', $this->draft()))->via($this->manager));
     }
 
     public function test_bell_shows_unread_and_opening_marks_read_and_redirects(): void
     {
         $request = $this->draft();
-        config(['clearance.mail_notifications' => false]);
         $this->engine->submit($request, $this->admin);
         $notification = $this->manager->notifications()->first();
 
@@ -166,7 +142,6 @@ class NotificationsTest extends TestCase
 
     public function test_users_cannot_open_other_peoples_notifications(): void
     {
-        config(['clearance.mail_notifications' => false]);
         $this->engine->submit($this->draft(), $this->admin);
         $id = $this->manager->notifications()->first()->id;
 

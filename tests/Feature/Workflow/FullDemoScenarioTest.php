@@ -89,7 +89,6 @@ class FullDemoScenarioTest extends TestCase
      */
     public function test_the_full_demo_runs_from_new_request_to_completed_through_the_screens(): void
     {
-        config(['clearance.mail_notifications' => false]);
         $dept = Department::query()->firstOrCreate(['code' => 'SALES'], ['name' => 'Sales', 'manager_id' => $this->manager->id]);
 
         $this->actingAs($this->admin)->post('/requests', [
@@ -121,6 +120,6 @@ class FullDemoScenarioTest extends TestCase
         $this->assertNotNull($r->completed_at);
         $this->actingAs($this->hr)->get("/requests/{$r->id}/print")->assertOk()->assertSee('Demo Employee');
         $this->actingAs($this->admin)->get('/admin/audit')->assertSee('completed automatically');
-        $this->assertTrue($this->manager->notifications()->where('data->kind', 'completed')->exists());
+        $this->assertTrue($this->manager->notifications->contains(fn ($n) => $n->data['kind'] === 'completed'));
     }
 }

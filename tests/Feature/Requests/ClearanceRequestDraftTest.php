@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Requests;
 
+use App\Enums\ClearanceReason;
 use App\Enums\RequestStatus;
 use App\Models\ClearanceRequest;
 use App\Models\Department;
@@ -73,7 +74,7 @@ class ClearanceRequestDraftTest extends TestCase
 
         $this->actingAs($this->hr)->post('/requests', $this->validData(['clearance_reason' => 'contract_end']))->assertSessionHasNoErrors();
         $request = ClearanceRequest::firstOrFail();
-        $this->assertSame(\App\Enums\ClearanceReason::ContractEnd, $request->clearance_reason);
+        $this->assertSame(ClearanceReason::ContractEnd, $request->clearance_reason);
 
         $this->actingAs($this->hr)->get('/requests?reason=contract_end')->assertSee($request->request_number);
 

@@ -9,14 +9,11 @@ use App\Models\User;
 use App\Notifications\WorkflowNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
-use Throwable;
 
 /**
- * Who is told what at each workflow step. Notifications go out only after the
- * database transaction commits, and a mail failure (e.g. SMTP down) is logged
- * instead of breaking the workflow action the user just took.
+ * Who is told what at each workflow step (in-app bell). Notifications go out
+ * only after the database transaction commits.
  */
 class WorkflowNotifier
 {
@@ -173,21 +170,7 @@ class WorkflowNotifier
             return;
         }
 
-        DB::afterCommit(function () use ($users, $notification) {
-            foreach ($users as $user) {
-                // In-app first, so it is kept even if the email fails.
-                Notification::sendNow($user, $notification, ['database']);
-
-                if (! in_array('mail', $notification->via($user), true)) {
-                    continue;
-                }
-
-                try {
-                    Notification::sendNow($user, $notification, ['mail']);
-                } catch (Throwable $e) {
-                    Log::warning("Email '{$notification->kind}' to {$user->email} failed: ".$e->getMessage());
-                }
-            }
-        });
+        // Sent once the change is saved, so nobody is told about a change that was rolled back.
+        DB::afterCommit(fn () => Notification::sendNow($users, $notification));
     }
 }

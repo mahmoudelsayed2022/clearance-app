@@ -69,7 +69,6 @@ class DashboardTest extends TestCase
 
     public function test_tiles_count_requests_by_status(): void
     {
-        config(['clearance.mail_notifications' => false]);
         $this->draft();
         $submitted = $this->draft();
         $this->engine->submit($submitted, $this->admin);
@@ -87,7 +86,6 @@ class DashboardTest extends TestCase
 
     public function test_table_shows_current_department_and_progress_and_filters(): void
     {
-        config(['clearance.mail_notifications' => false]);
         $r = $this->draft();
         $this->engine->submit($r, $this->admin);
         $this->engine->managerApprove($r, $this->manager, true, null);
@@ -102,7 +100,6 @@ class DashboardTest extends TestCase
 
     public function test_department_users_only_see_requests_that_reached_them(): void
     {
-        config(['clearance.mail_notifications' => false]);
         $r = $this->draft();
         $this->engine->submit($r, $this->admin);
         $this->engine->managerApprove($r, $this->manager, true, null);

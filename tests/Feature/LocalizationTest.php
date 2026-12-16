@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\ClearanceRequest;
-use App\Models\User;
 use App\Notifications\WorkflowNotification;
 use App\Support\Access;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -38,19 +36,14 @@ class LocalizationTest extends TestCase
         $this->get('/locale/fr')->assertNotFound();
     }
 
-    public function test_email_uses_the_recipients_language(): void
+    public function test_bell_notifications_follow_the_readers_language(): void
     {
-        $user = User::factory()->create(['locale' => 'ar']);
-        $this->assertSame('ar', $user->preferredLocale());
-        $this->assertSame(config('app.locale'), User::factory()->create()->preferredLocale());
+        $data = ['title' => 'Approval needed: :number', 'params' => ['number' => 'CLR-2026-00009', 'department' => 'IT Department', 'department_ar' => 'إدارة تقنية المعلومات']];
 
-        $request = new ClearanceRequest(['request_number' => 'CLR-2026-00009', 'employee_name' => 'Ahmed', 'employee_code' => 'E1', 'clearance_reason' => 'resignation']);
-        $n = new WorkflowNotification('approval_needed', 'Approval needed: :number', 'The clearance request for :employee is waiting for your approval as reporting manager.', ['number' => 'CLR-2026-00009', 'employee' => 'Ahmed'], 'http://localhost/x', 'Review and approve', $request);
-
+        $this->assertSame('Approval needed: CLR-2026-00009', WorkflowNotification::text($data, 'title'));
         app()->setLocale('ar');
-        $mail = $n->toMail($user);
-        $this->assertSame('مطلوب موافقتك: CLR-2026-00009', $mail->subject);
-        $this->assertSame('مراجعة واعتماد', $mail->actionText);
+        $this->assertSame('مطلوب موافقتك: CLR-2026-00009', WorkflowNotification::text($data, 'title'));
+        $this->assertSame('إدارة تقنية المعلومات', WorkflowNotification::localize($data['params'])['department']);
     }
 
     public function test_every_text_in_the_code_has_an_arabic_translation(): void

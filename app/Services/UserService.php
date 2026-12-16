@@ -121,6 +121,7 @@ class UserService
                 ->role(Access::ROLE_ADMIN)
                 ->whereKeyNot($user->getKey())
                 ->lockForUpdate()
+                ->pluck('id')   // lock the rows, then count (PostgreSQL refuses FOR UPDATE with count())
                 ->count();
 
             if ($otherActiveAdmins === 0) {

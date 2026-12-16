@@ -4,12 +4,11 @@ namespace App\Notifications;
 
 use App\Models\ClearanceRequest;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * One notification for every workflow event: stored in the database (the bell)
- * and, when enabled, sent by email with a button that opens the right page.
+ * One notification for every workflow event, shown in the bell with a link
+ * that opens the right page.
  */
 class WorkflowNotification extends Notification
 {
@@ -17,8 +16,7 @@ class WorkflowNotification extends Notification
 
     /**
      * Title, message and button are translation keys with :placeholders, so the
-     * bell shows them in the reader's current language and the e-mail is sent
-     * in the recipient's saved language.
+     * bell shows them in the reader's current language.
      *
      * @param  string  $kind  short key, e.g. approval_needed, task_ready, issue_raised
      * @param  string  $title  e.g. "Approval needed: :number"
@@ -72,33 +70,13 @@ class WorkflowNotification extends Notification
     }
 
     /**
+     * In-app only (the bell); the workflow sends no e-mails.
+     *
      * @return array<int, string>
      */
     public function via(object $notifiable): array
     {
-        $channels = ['database'];
-
-        if (config('clearance.mail_notifications') && filled($notifiable->email ?? null)) {
-            $channels[] = 'mail';
-        }
-
-        return $channels;
-    }
-
-    public function toMail(object $notifiable): MailMessage
-    {
-        $r = $this->request;
-
-        return (new MailMessage)
-            ->subject(__($this->title, self::localize($this->params)))
-            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
-            ->line(__($this->message, self::localize($this->params)))
-            ->line('**'.__('Request number').':** '.$r->request_number)
-            ->line('**'.__('Employee').':** '."{$r->employee_name} ({$r->employee_code}) · {$r->employee_department_label}")
-            ->line('**'.__('Clearance reason').':** '.$r->clearance_reason->label())
-            ->action(__($this->actionText), $this->url)
-            ->line(__('You can also open :app at :url and search for :number.', ['app' => __(config('app.name')), 'url' => config('app.url'), 'number' => $r->request_number]))
-            ->salutation('— '.__(config('app.name')));
+        return ['database'];
     }
 
     /**

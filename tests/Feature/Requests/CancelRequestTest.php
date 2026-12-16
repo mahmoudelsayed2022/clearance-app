@@ -86,7 +86,6 @@ class CancelRequestTest extends TestCase
 
     public function test_hr_cancels_a_request_in_department_clearance_and_it_leaves_every_queue(): void
     {
-        config(['clearance.mail_notifications' => false]);
         $r = $this->draft();
         $this->engine->submit($r, $this->admin);
         $this->engine->managerApprove($r, $this->manager, true, null);
@@ -103,13 +102,12 @@ class CancelRequestTest extends TestCase
 
         $this->actingAs($this->finance)->get('/tasks')->assertViewHas('tasks', fn ($t) => $t->isEmpty());
         $this->actingAs($this->finance)->post("/tasks/{$finTask->id}/submit", $this->answersFor($finTask))->assertForbidden();
-        $this->assertTrue($this->finance->notifications()->where('data->kind', 'cancelled')->exists());
+        $this->assertTrue($this->finance->notifications->contains(fn ($n) => $n->data['kind'] === 'cancelled'));
         $this->actingAs($this->admin)->get("/requests/{$r->id}")->assertSee('Employee withdrew the resignation')->assertDontSee('id="cancelModal"', false);
     }
 
     public function test_cancelling_while_hr_reviews_an_issue_closes_the_issue(): void
     {
-        config(['clearance.mail_notifications' => false]);
         $r = $this->draft();
         $this->engine->submit($r, $this->admin);
         $this->engine->managerApprove($r, $this->manager, true, null);
@@ -124,12 +122,11 @@ class CancelRequestTest extends TestCase
 
     public function test_the_manager_is_told_when_a_request_waiting_for_them_is_cancelled(): void
     {
-        config(['clearance.mail_notifications' => false]);
         $r = $this->draft();
         $this->engine->submit($r, $this->admin);
         $this->actingAs($this->admin)->post("/requests/{$r->id}/cancel", ['cancel_reason' => 'Wrong employee']);
 
-        $this->assertTrue($this->manager->notifications()->where('data->kind', 'cancelled')->exists());
+        $this->assertTrue($this->manager->notifications->contains(fn ($n) => $n->data['kind'] === 'cancelled'));
         $this->assertSame(0, ClearanceRequest::query()->awaitingManager($this->manager)->count());
     }
 
